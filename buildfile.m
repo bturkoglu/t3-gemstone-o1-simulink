@@ -111,7 +111,7 @@ function m = packageInfo(root)
 % Name, version, identifier and file name of the package. The name is the first heading of README.md.
 readme = readlines(fullfile(root, "README.md"), EmptyLineRule="skip");
 m.title = strip(erase(extractAfter(readme(1), "# "), {char(174), char(8482)}));   % without (R) and (TM)
-m.version = "0.1.1";
+m.version = "0.1.2";
 m.id = "8e90b689-7525-46fa-afc2-042bdbc53bb3";   % add-on identifier; keep it for every version
 m.file = regexprep(m.title, "[^A-Za-z0-9]+", "_") + "-" + m.version + ".mltbx";
 end
