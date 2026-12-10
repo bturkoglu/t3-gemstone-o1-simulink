@@ -2,7 +2,7 @@
 
 Versions follow semantic versioning. The `.mltbx` version equals the release tag.
 
-## 0.1.0 - unreleased
+## 0.1.0 - 2026-12-11
 
 First release.
 

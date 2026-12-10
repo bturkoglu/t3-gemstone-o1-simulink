@@ -149,7 +149,8 @@ int main(int argc, char **argv)
         printf("SKIP: no interface %s\n", ifn);
         return 77;
     }
-    if (created && (rc = link_set(ifindex, 1, 0)) != 0) {
+    /* vcan starts with the CAN FD MTU; start as a classic CAN interface */
+    if (created && (rc = link_set(ifindex, 1, (int)CAN_MTU)) != 0) {
         printf("FAIL  cannot bring %s up (%s)\n", ifn, strerror(-rc));
         link_delete(ifindex);
         return 1;
@@ -218,6 +219,9 @@ int main(int argc, char **argv)
         rc = link_set(ifindex, 0, 0);
         rc = rc != 0 ? rc : link_set(ifindex, 1, CANFD_MTU);
         CHECK(rc == 0, "interface set to MTU %d (CAN FD)", (int)CANFD_MTU);
+        /* taking the interface down leaves ENETDOWN on the sockets bound to it, reported by the next read */
+        rc = o1_can_receive(rx_all, out8, 8, &id, &len);
+        CHECK(rc == -ENETDOWN || rc == 0, "classic receiver after down and up -> %d (-ENETDOWN or 0)", rc);
         for (k = 0; k < 64; k++) {
             d64[k] = (uint8_t)(200 - k);
         }
