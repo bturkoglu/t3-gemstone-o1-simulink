@@ -162,7 +162,7 @@ Run motors only with the propellers removed or the frame strapped down.
 
 ## Status and limitations
 
-Version 0.1.0. Every block except audio, camera, video and CAN was run on the board; the results are in
+Version 0.1.1. Every block except audio, camera, video and CAN was run on the board; the results are in
 [docs/testing.md](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
 
 - macOS was used for all board runs. On Windows the offline checks pass, but the board run stopped at the first SSH
@@ -195,7 +195,7 @@ version also has its own DOI on Zenodo. GitHub's "Cite this repository" button g
 @software{turkoglu_t3_gemstone_o1_simulink,
   author  = {Türkoğlu, Bahaeddin},
   title   = {T3 Gemstone O1 Target for Simulink},
-  version = {0.1.0},
+  version = {0.1.1},
   year    = {2026},
   doi     = {10.5281/zenodo.25071471},
   url     = {https://github.com/bturkoglu/t3-gemstone-o1-simulink}

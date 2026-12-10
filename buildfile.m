@@ -77,8 +77,7 @@ end
 opts = matlab.addons.toolbox.ToolboxOptions(root, m.id);
 opts.ToolboxName = m.title;
 opts.ToolboxVersion = m.version;
-opts.Summary = "Embedded Coder target and 24 Simulink blocks for the T3 Gemstone O1 board (TI AM67A): real-time " + ...
-               "Linux, external mode, PIL and TIDL inference.";
+opts.Summary = "Embedded Coder target and 24 Simulink blocks for the T3 Gemstone O1 (TI AM67A): real-time Linux, external mode, PIL, TIDL.";   % File Exchange: at most 140 characters
 opts.Description = "Simulink blocks and an Embedded Coder target for the T3 Gemstone O1 (Texas Instruments AM67A, " + ...
     "four Arm Cortex-A53 cores, two C7x/MMA deep-learning accelerators, Ubuntu 22.04). Models are built on the " + ...
     "board over SSH with its own CMake and gcc, run in real time under the PREEMPT_RT kernel, and can be tuned " + ...
@@ -112,7 +111,7 @@ function m = packageInfo(root)
 % Name, version, identifier and file name of the package. The name is the first heading of README.md.
 readme = readlines(fullfile(root, "README.md"), EmptyLineRule="skip");
 m.title = strip(erase(extractAfter(readme(1), "# "), {char(174), char(8482)}));   % without (R) and (TM)
-m.version = "0.1.0";
+m.version = "0.1.1";
 m.id = "8e90b689-7525-46fa-afc2-042bdbc53bb3";   % add-on identifier; keep it for every version
 m.file = regexprep(m.title, "[^A-Za-z0-9]+", "_") + "-" + m.version + ".mltbx";
 end

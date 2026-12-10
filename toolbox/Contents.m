@@ -1,5 +1,5 @@
 % T3 Gemstone O1 Target for Simulink
-% Version 0.1.0 (R2026b)
+% Version 0.1.1 (R2026b)
 %
 % Setup and build
 %   o1_register        - Register the board, toolchain and connections with MATLAB.

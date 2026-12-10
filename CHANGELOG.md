@@ -2,6 +2,11 @@
 
 Versions follow semantic versioning. The `.mltbx` version equals the release tag.
 
+## 0.1.1 - 2026-12-11
+
+- Package summary shortened to the 140 characters File Exchange accepts.
+- README: DOI and CI badges; citation with the Zenodo DOI.
+
 ## 0.1.0 - 2026-12-11
 
 First release.
