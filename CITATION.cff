@@ -4,6 +4,7 @@ type: software
 title: "T3 Gemstone O1 Target for Simulink"
 version: 0.1.0
 license: MIT
+doi: 10.5281/zenodo.25071471
 abstract: >-
   Simulink blocks and an Embedded Coder target for the T3 Gemstone O1 board (Texas Instruments AM67A). Models are
   built on the board over SSH, run in real time under the PREEMPT_RT kernel and can be tuned in external mode over

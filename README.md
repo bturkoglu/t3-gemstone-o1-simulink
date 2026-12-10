@@ -2,6 +2,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MATLAB R2026b](https://img.shields.io/badge/MATLAB-R2026b-orange.svg)](https://www.mathworks.com/products/matlab.html)
+[![CI](https://github.com/bturkoglu/t3-gemstone-o1-simulink/actions/workflows/ci.yml/badge.svg)](https://github.com/bturkoglu/t3-gemstone-o1-simulink/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25071471.svg)](https://doi.org/10.5281/zenodo.25071471)
 
 Simulink® blocks and an Embedded Coder® target for the T3 Gemstone O1 board (Texas Instruments AM67A: four Arm
 Cortex-A53 cores and two C7x/MMA deep-learning accelerators, Ubuntu 22.04). Models are built on the board over SSH, run
@@ -184,8 +186,10 @@ Version 0.1.0. Every block except audio, camera, video and CAN was run on the bo
 
 ## Citing
 
-If you use this package in published work, please cite it. GitHub's "Cite this repository" button gives the entry
-from [CITATION.cff](CITATION.cff).
+If you use this package in published work, please cite it. The DOI
+[10.5281/zenodo.25071471](https://doi.org/10.5281/zenodo.25071471) always resolves to the latest version; each
+version also has its own DOI on Zenodo. GitHub's "Cite this repository" button gives the entry from
+[CITATION.cff](CITATION.cff).
 
 ```bibtex
 @software{turkoglu_t3_gemstone_o1_simulink,
@@ -193,6 +197,7 @@ from [CITATION.cff](CITATION.cff).
   title   = {T3 Gemstone O1 Target for Simulink},
   version = {0.1.0},
   year    = {2026},
+  doi     = {10.5281/zenodo.25071471},
   url     = {https://github.com/bturkoglu/t3-gemstone-o1-simulink}
 }
 ```
