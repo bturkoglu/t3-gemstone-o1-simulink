@@ -3,7 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MATLAB R2026b](https://img.shields.io/badge/MATLAB-R2026b-orange.svg)](https://www.mathworks.com/products/matlab.html)
 [![CI](https://github.com/bturkoglu/t3-gemstone-o1-simulink/actions/workflows/ci.yml/badge.svg)](https://github.com/bturkoglu/t3-gemstone-o1-simulink/actions/workflows/ci.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25071471.svg)](https://doi.org/10.5281/zenodo.25071471)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25071471-blue.svg)](https://doi.org/10.5281/zenodo.25071471)
+[![View on File Exchange](https://www.mathworks.com/matlabcentral/images/matlab-file-exchange.svg)](https://www.mathworks.com/matlabcentral/fileexchange/185442-t3-gemstone-o1-target-for-simulink)
 
 Simulink® blocks and an Embedded Coder® target for the T3 Gemstone O1 board (Texas Instruments AM67A: four Arm
 Cortex-A53 cores and two C7x/MMA deep-learning accelerators, Ubuntu 22.04). Models are built on the board over SSH, run
@@ -48,7 +49,9 @@ Tested configuration:
 
 ## Installation
 
-Download the `.mltbx` file from the [latest release](https://github.com/bturkoglu/t3-gemstone-o1-simulink/releases/latest) and open it in MATLAB, or run
+In MATLAB, open the Add-On Explorer and search for "T3 Gemstone O1", or get it from
+[File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185442-t3-gemstone-o1-target-for-simulink). The `.mltbx` file is also in the
+[latest release](https://github.com/bturkoglu/t3-gemstone-o1-simulink/releases/latest); open it in MATLAB or run
 `matlab.addons.install` on it. From a clone of this repository, run in its root folder:
 
 ```matlab
