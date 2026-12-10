@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>o1board</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>o1board</h1>
+<p class="lib">MATLAB class <code>o1board</code></p>
+<p>Connection to a T3 Gemstone O1 over SSH. Run commands on the board, copy files, open a terminal, and start,
+list and stop the Simulink programs built for it; also run on boot and reboot. It plays the part of
+<code>raspi</code> and <code>jetson</code> objects for this board. Every call runs the computer's own
+<code>ssh</code> or <code>scp</code> client (macOS, Linux, Windows 10 or later) with key-based login; no password is
+typed or stored.</p>
+
+<h2>Syntax</h2>
+<pre>o = o1board
+o = o1board(ip, user, keyfile)
+o = o1board(___, 'Port', 22, 'ConnectTimeout', 5, 'BuildFolder', folder, 'Connect', true)</pre>
+<p><code>o1board</code> uses the defaults of <code>o1_names</code>: board <code>192.168.7.2</code> (USB network),
+user <code>gemstone</code>, key <code>~/.ssh/id_ed25519</code> when that file exists (otherwise ssh's own default
+keys and agent). Pass <code>[]</code> to keep a default. The constructor logs in once to check the link and reads
+<code>hostAddress</code>; <code>'Connect', false</code> skips that.</p>
+<table>
+<tr><th>Name-value argument</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>Port</code></td><td>22</td><td>SSH port of the board.</td></tr>
+<tr><td><code>ConnectTimeout</code></td><td>5</td><td>Seconds to wait for the board to answer.</td></tr>
+<tr><td><code>BuildFolder</code></td><td><code>/home/&lt;user&gt;/o1-simulink-build</code></td><td>The remote build
+folder given to <code>coder.make.configureToolchainForRemoteBuild</code>. <code>runModel</code>,
+<code>getLog</code> and <code>addRunOnBoot</code> look for executables there. Absolute path of letters, digits and
+<code>/ . _ + -</code>.</td></tr>
+<tr><td><code>Connect</code></td><td>true</td><td>Log in once in the constructor.</td></tr>
+</table>
+
+<h2>Properties</h2>
+<table>
+<tr><th>Property</th><th>Description</th></tr>
+<tr><td><code>ip</code>, <code>user</code>, <code>keyfile</code>, <code>port</code></td><td>The login (read-only).</td></tr>
+<tr><td><code>hostAddress</code></td><td>The address the board sees for this computer (first field of the board's
+<code>SSH_CLIENT</code>). Models that send UDP to the computer need it. Empty with <code>'Connect', false</code>.</td></tr>
+<tr><td><code>buildFolder</code></td><td>Remote build folder (can be changed).</td></tr>
+<tr><td><code>connectTimeout</code></td><td>Seconds (can be changed).</td></tr>
+</table>
+
+<h2>Object functions</h2>
+<table>
+<tr><th>Function</th><th>Description</th></tr>
+<tr><td><code>out = system(o, cmd)</code><br><code>[out, status] = system(o, cmd)</code><br>
+<code>out = system(o, cmd, 'sudo')</code></td><td>Run <code>cmd</code> in <code>sh</code> on the board and return its
+output (stdout and stderr). With one output, a non-zero exit status is an error; with two, it is returned. With
+<code>'sudo'</code> the command runs as root through <code>sudo -n</code>. The command's stdin is
+<code>/dev/null</code>.</td></tr>
+<tr><td><code>putFile(o, local, remote)</code></td><td>Copy a file, a folder or the files matched by <code>*</code>
+and <code>?</code> to the board. Without <code>remote</code>: into the user's home folder.</td></tr>
+<tr><td><code>getFile(o, remote, local)</code></td><td>Copy files from the board; <code>*</code> and <code>?</code>
+match several. Without <code>local</code>: into the current folder.</td></tr>
+<tr><td><code>n = deleteFile(o, remote)</code></td><td>Delete files on the board; <code>*</code>, <code>?</code> and a
+leading <code>~/</code> are allowed. Folders are left alone (warning). Returns the number deleted.</td></tr>
+<tr><td><code>openShell(o)</code></td><td>Open a terminal window logged in to the board: Terminal on macOS, a console
+window on Windows, the desktop's terminal on Linux (<code>x-terminal-emulator</code>, <code>gnome-terminal</code>,
+<code>konsole</code>, <code>xfce4-terminal</code> or <code>xterm</code>).</td></tr>
+<tr><td><code>reboot(o, 'Confirm', true)</code></td><td>Stop the running models, reboot, and wait until the board
+answers again (<code>'Wait'</code>, <code>'Timeout'</code> 180 s). <code>reboot(o)</code> alone does nothing and says
+so.</td></tr>
+<tr><td><code>t = listModels(o)</code></td><td>The Simulink programs built for the O1 that run now: table with
+<code>name</code>, <code>pid</code>, <code>user</code>, <code>started</code> (board clock), <code>policy</code>
+(<code>SCHED_FIFO</code> when it got real-time priority), <code>priority</code>, <code>executable</code>,
+<code>log</code>, <code>service</code> (the systemd unit when it was started at boot). Without an output it prints the
+list.</td></tr>
+<tr><td><code>tf = isModelRunning(o, name)</code></td><td>True if a program of model <code>name</code> runs.</td></tr>
+<tr><td><code>pid = runModel(o, name)</code></td><td>Start the newest executable called <code>name</code> in
+<code>buildFolder</code> (or an absolute path). See <a href="#start">Start and stop</a>.</td></tr>
+<tr><td><code>stopModel(o, name)</code></td><td>Stop it: <code>SIGTERM</code>, then <code>SIGKILL</code> after
+<code>'Timeout'</code> seconds (default 5). Returns <code>'terminated'</code>, <code>'killed'</code> or
+<code>'not running'</code>.</td></tr>
+<tr><td><code>txt = getLog(o, name)</code></td><td>The program's <code>&lt;executable&gt;.log</code> (whole file, or
+<code>'Tail', n</code> lines), for a running model or the newest build.</td></tr>
+<tr><td><code>addRunOnBoot</code>, <code>removeRunOnBoot</code>, <code>getRunOnBoot</code></td><td>Start a model at
+every boot. See <a href="run_on_boot.html">Run on boot</a>.</td></tr>
+</table>
+<p>Names follow the Raspberry Pi and Jetson objects where the function is the same (<code>system</code>,
+<code>putFile</code>, <code>getFile</code>, <code>deleteFile</code>, <code>openShell</code>, <code>runModel</code>,
+<code>stopModel</code>, <code>isModelRunning</code>, <code>addRunOnBoot</code>, <code>removeRunOnBoot</code>,
+<code>getRunOnBoot</code>). The board check is <a href="check_board.html"><code>o1_check_board</code></a>.</p>
+
+<h2>Examples</h2>
+<pre>o = o1board;                                   % gemstone@192.168.7.2
+o.hostAddress                                  % this computer, as the board sees it
+system(o, 'uname -a; df -h ~')
+system(o, 'cat /sys/kernel/debug/gpio', 'sudo')
+putFile(o, 'net.bin', '/home/gemstone/models/')
+getFile(o, '/home/gemstone/o1-simulink-build/*/o1_blink.log')
+openShell(o)
+
+listModels(o)
+runModel(o, 'o1_blink')                        % built before with o1_prepare_model and slbuild
+getLog(o, 'o1_blink', 'Tail', 5)
+stopModel(o, 'o1_blink')</pre>
+
+<h2 id="start">Start and stop</h2>
+<p><code>runModel</code> starts a program the way a start from Simulink does: <code>sudo -n setcap
+cap_sys_nice,cap_ipc_lock=ep</code> on the executable (real-time priority and locked memory; skipped without
+passwordless sudo, and the program then reports normal priority), output to <code>&lt;executable&gt;.log</code>, and
+in its own session so that it keeps running after the call. Models with the TIDL block restart themselves as root
+through <code>sudo -n</code>. After <code>'Wait'</code> seconds (default 1) it checks that the program still runs and
+shows the log if it does not. A model built with external mode waits until Simulink connects; build it without
+external mode to run on its own (<code>set_param(mdl, 'ExtMode', 'off')</code>, <code>o1_prepare_model(mdl)</code>,
+<code>slbuild(mdl)</code>). With a finite stop
+time it ends after StopTime / step steps.</p>
+<p><code>stopModel</code> sends <code>SIGTERM</code> to the program; it ends its step loop, runs the model's terminate
+function and writes its summary (steps, overruns, wake-up lateness, step time) to the log. If it still runs after the
+timeout, it gets <code>SIGKILL</code>. Its safe-stop guardian is never signaled: when the program has ended, in
+either way, the guardian sets the PWM and digital outputs to their safe values and exits. Programs that run as
+another user (TIDL models run as root) are signaled through <code>sudo -n</code>. A model started by its run-on-boot
+unit is stopped with <code>systemctl stop</code>, so that its restart policy does not start it again.</p>
+<p>A program counts as a Simulink program for the O1 when its executable contains the real-time main of this package
+and has an <code>&lt;executable&gt;.log</code> next to it. Programs started from Simulink, by <code>runModel</code>
+and by a run-on-boot unit are all found. <code>listModels</code> reads <code>/proc</code> on the board; it needs
+neither <code>ps</code> nor <code>pgrep</code>.</p>
+
+<h2>How commands reach the board</h2>
+<ul>
+<li>A command for the board is written to a temporary file on this computer and sent to the board's
+<code>sh</code> on ssh's standard input (<code>ssh ... user@ip sh -s &lt; file</code>). No shell on this computer sees
+its text, so <code>$</code>, quotes and backslashes keep their meaning in <code>sh</code> on the board, on macOS,
+Linux and Windows alike.</li>
+<li>Arguments that do go on this computer's command line (key file, local file names, the remote file of
+<code>scp</code>) are quoted for the shell MATLAB's <code>system</code> uses: single quotes for <code>sh</code>,
+<code>bash</code> and <code>zsh</code>; double quotes for <code>cmd.exe</code>, with the rules of the C runtime that
+<code>ssh.exe</code> and <code>scp.exe</code> use. On Windows, local paths with <code>"</code>, <code>%</code> or
+<code>!</code> cannot be passed through <code>cmd.exe</code> safely and give an error.</li>
+<li>Remote file names for <code>putFile</code> and <code>getFile</code> may use letters, digits and
+<code>/ . _ - + , @ = ~ :</code> (and <code>* ?</code> in <code>getFile</code>). Older <code>scp</code> clients hand
+the remote name to the board's shell and newer ones do not; names of these characters mean the same in both. Move
+other files with <code>system</code>.</li>
+<li>Options: <code>BatchMode=yes</code> (never a password prompt), <code>StrictHostKeyChecking=accept-new</code> (the
+first login stores the board's host key; a changed key is refused), <code>IdentitiesOnly=yes</code> with the key
+file, <code>ServerAliveInterval=5</code>.</li>
+</ul>
+
+<h2 id="errors">Errors</h2>
+<table>
+<tr><th>Identifier</th><th>Meaning and fix</th></tr>
+<tr><td><code>o1board:noAnswer</code></td><td>No answer within <code>ConnectTimeout</code>, or no route. Check the
+cable, the address, and that the board has finished booting.</td></tr>
+<tr><td><code>o1board:refused</code></td><td>The board is up but its SSH server is not (yet) running, or the port is
+wrong.</td></tr>
+<tr><td><code>o1board:auth</code></td><td>The key was not accepted. Copy the public key once:
+<code>ssh-copy-id -i ~/.ssh/id_ed25519.pub gemstone@192.168.7.2</code>.</td></tr>
+<tr><td><code>o1board:hostKey</code></td><td>The board's host key changed (a new image has a new key). After a
+reflash: <code>ssh-keygen -R 192.168.7.2</code>.</td></tr>
+<tr><td><code>o1board:noSSH</code></td><td>No <code>ssh</code> client on this computer. On Windows add "OpenSSH Client"
+under Settings &gt; System &gt; Optional features.</td></tr>
+<tr><td><code>o1board:sudo</code></td><td>The step needs passwordless sudo on the board; the message gives the
+<code>sudoers</code> line.</td></tr>
+<tr><td><code>o1board:command</code></td><td>A command ended with a non-zero exit status; the message has its
+output.</td></tr>
+<tr><td><code>o1board:notFound</code>, <code>o1board:notModel</code>, <code>o1board:running</code>,
+<code>o1board:extmode</code>, <code>o1board:path</code></td><td>No build of the model; the executable is not a program
+of this package; the model already runs; an external-mode build for run on boot; a path with characters that cannot
+be passed safely.</td></tr>
+</table>
+
+</body>
+</html>

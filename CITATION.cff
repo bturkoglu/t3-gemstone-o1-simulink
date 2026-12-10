@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "T3 Gemstone O1 Target for Simulink"
+version: 0.1.0
+license: MIT
+abstract: >-
+  Simulink blocks and an Embedded Coder target for the T3 Gemstone O1 board (Texas Instruments AM67A). Models are
+  built on the board over SSH, run in real time under the PREEMPT_RT kernel and can be tuned in external mode over
+  XCP. The package adds processor-in-the-loop with execution-time profiling, MATLAB Coder deployment, TIDL inference
+  on the C7x/MMA accelerators, and blocks for the on-board IMU and barometer, GPIO, PWM, UDP, MQTT, serial, I2C, SPI,
+  CAN, audio and video.
+keywords:
+  - MATLAB
+  - Simulink
+  - Embedded Coder
+  - MATLAB Coder
+  - T3 Gemstone O1
+  - TI AM67A
+  - Arm Cortex-A53
+  - TIDL
+  - edge AI
+  - PREEMPT_RT
+  - real-time Linux
+  - external mode
+  - XCP
+  - processor-in-the-loop
+  - hardware-in-the-loop
+authors:
+  - family-names: "Türkoğlu"
+    given-names: "Bahaeddin"
+    orcid: "https://orcid.org/0000-0003-0255-8422"
+    affiliation: "Ankara University"
+repository-code: "https://github.com/bturkoglu/t3-gemstone-o1-simulink"

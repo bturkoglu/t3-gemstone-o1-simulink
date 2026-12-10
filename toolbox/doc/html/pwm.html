@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PWM</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>PWM</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.PWM</code></p>
+<p>PWM output on a T3 Gemstone O1 header pin, through the pin's ECAP or EPWM unit and the Linux PWM sysfs interface.
+The sample time is inherited from the input. The duty cycle is written only when it changes.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>duty (in)</td><td>numeric</td><td>1</td><td>Duty cycle 0..1; values outside are clipped, NaN gives 0.</td></tr>
+<tr><td>arm (in)</td><td>numeric or boolean</td><td>1</td><td>Only with "Add an arm input". While it is 0 the pin outputs the safe duty cycle, whatever the duty input says.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = written; negative = error code.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Header pin (<code>Pin</code>)</td><td>GPIO12</td><td>GPIO12, GPIO13, GPIO16, GPIO18, GPIO5, GPIO6 or GPIO14 (units below).</td></tr>
+<tr><td>PWM frequency (<code>Frequency</code>)</td><td>50</td><td>Hz.</td></tr>
+<tr><td>Duty cycle at start (<code>InitialDuty</code>)</td><td>0</td><td>0..1.</td></tr>
+<tr><td>Duty cycle on stop, crash or disarm (<code>SafeDuty</code>)</td><td>0</td><td>0..1. For an ESC use its idle pulse, 1000 &micro;s x frequency: 0.4 at 400 Hz, 0.05 at 50 Hz.</td></tr>
+<tr><td>Add an arm input (<code>ArmInput</code>)</td><td>off</td><td>Adds the arm input.</td></tr>
+</table>
+
+<table>
+<tr><th>Pin</th><th>Unit</th><th>Device</th></tr>
+<tr><td>GPIO12</td><td>ECAP0</td><td>23100000.pwm</td></tr>
+<tr><td>GPIO16</td><td>ECAP1</td><td>23110000.pwm</td></tr>
+<tr><td>GPIO18</td><td>ECAP2</td><td>23120000.pwm</td></tr>
+<tr><td>GPIO5 / GPIO14</td><td>EPWM0 A / B</td><td>23000000.pwm</td></tr>
+<tr><td>GPIO6 / GPIO13</td><td>EPWM1 A / B</td><td>23010000.pwm</td></tr>
+</table>
+<p>The driver finds the PWM chip by its device, not by its <code>pwmchipN</code> number, which depends on probe order.</p>
+
+<h2>Safe stop</h2>
+<p>A Linux PWM channel keeps running at its last duty cycle after the program that set it has died, so motors on
+ESCs would keep spinning. Every channel the block opens is registered with a guardian process that starts with the
+program. When the program ends in any way (stop, crash, <code>kill -9</code>), the guardian writes the safe duty
+cycle. On a normal stop the block holds the safe duty cycle for 50 ms, then disables and releases the channel.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Does nothing; status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>Enable the pin's overlay in <code>/boot/uEnv.txt</code> (overlay files in <code>/boot/overlays</code>) and
+reboot.</li>
+<li>Exporting a PWM channel is root-only on the stock image. The udev rule <code>board/61-o1-pwm.rules</code> of this
+package gives group <code>gpio</code> write access to the PWM sysfs files.</li>
+<li>EPWM channels: A is channel 0 and B is channel 1. GPIO13 (EPWM1 B) was run on the board; the same order is
+assumed for GPIO5, GPIO6 and GPIO14.</li>
+</ul>
+</body>
+</html>

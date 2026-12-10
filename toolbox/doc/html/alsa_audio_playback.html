@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ALSA Audio Playback</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>ALSA Audio Playback</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.AudioPlayback</code></p>
+<p>Plays one frame of signed 16-bit samples per sample on an ALSA device of the T3 Gemstone O1, for example USB
+headphones or a USB sound card. The block's sample time is FrameSize / SampleRate, so its input must run at that
+rate. It never waits for the sound card.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>audio (in)</td><td>int16</td><td>FrameSize x Channels</td><td>One frame, one column per channel.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = frame queued; 2 = queued after an underrun; 0 = frame dropped, device buffer full; negative = error code.</td></tr>
+<tr><td>underruns (out)</td><td>int32</td><td>1</td><td>Underruns plus dropped frames since the start.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>ALSA device name (<code>Device</code>)</td><td><code>default</code></td><td>For example <code>plughw:1,0</code> or <code>hw:1,0</code>. <code>aplay -l</code> lists the cards on the board.</td></tr>
+<tr><td>Sample rate (<code>SampleRate</code>)</td><td>48000</td><td>Hz, 1000..384000.</td></tr>
+<tr><td>Number of channels (<code>Channels</code>)</td><td>1</td><td>1..32.</td></tr>
+<tr><td>Samples per channel in one frame (<code>FrameSize</code>)</td><td>480</td><td>Must match the input rows; sets the sample time FrameSize / SampleRate.</td></tr>
+</table>
+
+<h2>Underruns and delay</h2>
+<p>The device buffer holds 4 frames. In the first step the block queues two frames of silence ahead of the input
+frame; the sound starts when three frames are queued. The two frames of silence are a cushion against jitter of the
+model step. Each step:</p>
+<ul>
+<li>room for the frame: it is queued, status 1;</li>
+<li>device buffer full (the model runs ahead of the sound card clock): the frame is dropped, status 0 and
+underruns + 1;</li>
+<li>the device ran out of samples (an ALSA underrun: the model fell behind): a short gap was heard; the stream is
+restarted with two frames of silence and the frame, status 2 and underruns + 1.</li>
+</ul>
+<p>The delay from input to loudspeaker is two to four frames.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Plays nothing; outputs status 0 and underruns 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>Needs <code>libasound2-dev</code> on the board (<code>sudo apt install libasound2-dev</code>); the O1 image loads
+<code>snd-usb-audio</code> for USB sound devices.</li>
+<li>Connect ALSA Audio Capture to this block (same SampleRate and FrameSize) for a loop from microphone to
+headphones.</li>
+<li>When the program stops, samples still queued are thrown away.</li>
+</ul>
+
+</body>
+</html>

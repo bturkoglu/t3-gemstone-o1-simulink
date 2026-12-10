@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>V4L2 Video Capture</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>V4L2 Video Capture</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.VideoCapture</code></p>
+<p>Outputs the newest frame of a Video4Linux2 camera on the T3 Gemstone O1 (a USB camera, or the capture node of a
+CSI camera) as a uint8 image, and a status. The camera streams into four memory-mapped buffers from model start-up
+on; each sample the block takes the newest finished frame without waiting, converts it and gives the buffers back
+to the driver.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>image (out)</td><td>uint8</td><td>Height x Width x 3 (RGB) or Height x Width (Gray)</td><td>Newest frame, held until a newer one arrives; zeros before the first.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = new frame in this sample; 0 = no new frame since the last sample; negative = error code.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Video device (<code>Device</code>)</td><td><code>/dev/video0</code></td><td>Capture node. <code>v4l2-ctl --list-devices</code> lists them.</td></tr>
+<tr><td>Image width (<code>Width</code>), height (<code>Height</code>)</td><td>640, 480</td><td>The camera must offer exactly this size in the chosen format.</td></tr>
+<tr><td>Pixel format of the camera (<code>PixelFormat</code>)</td><td>YUYV</td><td><code>YUYV</code> or <code>UYVY</code> (4:2:2, most USB cameras), <code>GREY</code> (8-bit gray), <code>RGGB (raw Bayer)</code> (8-bit SRGGB8).</td></tr>
+<tr><td>Output image (<code>OutputFormat</code>)</td><td>RGB</td><td><code>RGB</code>: Height x Width x 3; <code>Gray</code>: Height x Width.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.05</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Conversion</h2>
+<ul>
+<li>YUYV, UYVY to RGB: ITU-R BT.601 with limited range (Y from 16 to 235), in integer arithmetic. Gray output is
+the Y value.</li>
+<li>GREY: output as is; RGB output repeats the gray value in all three planes.</li>
+<li>RGGB (raw Bayer): each 2 x 2 cell gives its R, the mean of its two G and its B to all four of its pixels. There is
+no interpolation, white balance or gamma, so colors are the raw sensor colors. For corrected images use T3's
+hardware ISP pipeline outside Simulink.</li>
+<li>MJPEG is not supported.</li>
+</ul>
+<p>The conversion runs in the block's step: one pass over the image, plus a copy of the image to the output every
+sample. In a model with a fast base rate, put the block in a slower rate and turn on multitasking
+(<code>o1_prepare_model(mdl, struct('multitasking', true))</code>), as for the TIDL Inference block.</p>
+
+<h2>Status and timing</h2>
+<ul>
+<li>Frames finished before the first sample (while the program starts or waits for Simulink in external mode) are
+given back unused, so the first sample has status 0.</li>
+<li>When the camera is faster than the block, the older frames are skipped. When it is slower, some samples have
+status 0 and the image holds the last frame.</li>
+<li>Typical error codes: -2 no such device, -13 no permission (group <code>video</code>), -16 device in use, -22 size or
+format not offered (the driver prints what the camera offers), -19 camera unplugged, -95 a multi-planar device
+(not supported).</li>
+</ul>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros and status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>No extra package is needed: the driver uses only the kernel interface (<code>linux/videodev2.h</code> from the
+build tools). <code>v4l-utils</code> gives <code>v4l2-ctl</code> for checks.</li>
+<li>USB cameras need the <code>uvcvideo</code> kernel module; <code>modinfo uvcvideo</code> shows whether the image
+has it.</li>
+<li>CSI cameras (IMX219 on the O1 CSI ports, with the overlay from T3's camera guide) deliver raw Bayer RGGB. Set the
+sensor to the same size first, for example with T3's <code>media-ctl</code> command for 640 x 480 SRGGB8, then use
+the capture node the <code>gem-camera-setup</code> script reports (for example
+<code>/dev/video-imx219-cam0</code>) with PixelFormat <code>RGGB (raw Bayer)</code>.</li>
+<li>The SSH user needs access to the device (group <code>video</code>).</li>
+</ul>
+
+</body>
+</html>

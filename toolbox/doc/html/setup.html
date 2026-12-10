@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hardware Setup</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Hardware Setup</h1>
+<p>From a freshly flashed T3 Gemstone O1 to a first model running on it. Tested configuration: board image v2026.3
+(Ubuntu 22.04, kernel 6.12.24-ti with PREEMPT_RT), USB network, MATLAB R2026b on macOS.</p>
+
+<h2>1. Board and link</h2>
+<ol>
+<li>Flash the T3 Gemstone O1 image to the board and boot it.</li>
+<li>Connect the board to the computer over USB. The board's USB network address is <code>192.168.7.2</code>; check
+with <code>ping 192.168.7.2</code> once it has booted.</li>
+</ol>
+
+<h2>2. Key-based SSH login</h2>
+<p>The package logs in with a key, never with a password. Once, in a terminal on the computer:</p>
+<pre>ssh-keygen -t ed25519                              # only if ~/.ssh/id_ed25519 does not exist yet
+ssh-copy-id -i ~/.ssh/id_ed25519.pub gemstone@192.168.7.2   # asks for the board user's password once</pre>
+<p>Windows (PowerShell; Windows 10 or later has <code>ssh</code>, but no <code>ssh-copy-id</code>):</p>
+<pre>ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh gemstone@192.168.7.2 "mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys"</pre>
+<p>If the board was flashed again, the computer still knows the old host key and refuses the login; remove it with
+<code>ssh-keygen -R 192.168.7.2</code>.</p>
+
+<h2>3. Connect from MATLAB</h2>
+<pre>addpath(fullfile(pwd, 'toolbox'))      % from source; not needed after installing the .mltbx
+o = o1board                            % gemstone@192.168.7.2 with ~/.ssh/id_ed25519
+o.hostAddress                          % this computer, as the board sees it</pre>
+<p>Another address, user or key: <code>o = o1board(ip, user, keyfile)</code>. If this fails, the error says what to
+do (see <a href="o1board.html#errors">o1board, Errors</a>).</p>
+
+<h2>4. Check the board</h2>
+<pre>o1_check_board(o)</pre>
+<p>It prints PASS or FAIL for each item and the fix for each failure, and changes nothing on the board. On the tested
+image the usual first fixes are, on the board (<code>openShell(o)</code> opens a terminal there):</p>
+<pre>sudo apt install build-essential cmake libgpiod-dev      # gcc, g++, make, cmake, GPIO library
+sudo apt install libasound2-dev                          # only for the audio blocks</pre>
+<ul>
+<li>Install only the packages named. Do not run <code>apt upgrade</code>: it can replace the image's kernel and TI
+packages that were tested.</li>
+<li>Passwordless <code>sudo</code> for the SSH user: the start command gives the program real-time priority with
+<code>sudo -n setcap</code>, models with the TIDL block restart as root with <code>sudo -n</code>, and run on boot
+installs a systemd unit. User <code>gemstone</code> of the tested image has it. Otherwise:
+<code>sudo visudo -f /etc/sudoers.d/o1-simulink</code> and add <code>gemstone ALL=(ALL) NOPASSWD: ALL</code>. This suits a development board on a private link; see
+<code>SECURITY.md</code> of the repository for shared or networked boards.</li>
+<li>Group <code>gpio</code> for the Digital Input, Digital Output and PWM blocks:
+<code>sudo usermod -aG gpio gemstone</code>, then log in again.</li>
+<li>PWM pins: add each pin's overlay to the overlays line of <code>/boot/uEnv.txt</code> (the check prints the
+overlay names it finds in <code>/boot/overlays</code>) and install the udev rule of this package; the check prints
+the commands. Then <code>reboot(o, 'Confirm', true)</code>.</li>
+</ul>
+<p>Run <code>o1_check_board(o)</code> again until the checks for the blocks you use pass. A failed check only matters
+for what its "needed for" line names.</p>
+
+<h2>5. First model, in external mode</h2>
+<pre>o1_register                                         % board, toolchain, external-mode connection
+o1_connect                                          % SSH link for building and running
+n = o1_names;
+coder.make.configureToolchainForRemoteBuild(n.toolchain, o.buildFolder);
+
+mdl = 'o1_quickstart';                              % sine -> gain -> scope at 1 ms
+new_system(mdl); open_system(mdl);
+add_block('simulink/Sources/Sine Wave', [mdl '/sine'], 'Frequency', '2*pi*5', 'SampleTime', '0.001');
+add_block('simulink/Math Operations/Gain', [mdl '/gain'], 'Gain', '2');
+add_block('simulink/Sinks/Scope', [mdl '/scope']);
+add_line(mdl, 'sine/1', 'gain/1'); add_line(mdl, 'gain/1', 'scope/1');
+set_param(mdl, 'SolverType', 'Fixed-step', 'Solver', 'FixedStepDiscrete', 'FixedStep', '0.001', ...
+          'StopTime', 'inf', 'DefaultParameterBehavior', 'Tunable');
+o1_prepare_model(mdl, struct('extmode', true));
+set_param(mdl, 'SimulationMode', 'external');
+set_param(mdl, 'SimulationCommand', 'start')       % builds on the board, starts it there, connects</pre>
+<p>The first start takes about a minute. Change the gain while it runs; the scope follows. Stop with
+<code>set_param(mdl, 'SimulationCommand', 'stop')</code>; the program on the board ends too.</p>
+
+<h2>6. Run it on its own, and at boot</h2>
+<pre>set_param(mdl, 'SimulationMode', 'normal', 'ExtMode', 'off');
+o1_prepare_model(mdl);                              % without external mode
+slbuild(mdl)                                        % builds on the board
+runModel(o, mdl)                                    % starts it; it runs until stopped
+listModels(o)                                       % pid, SCHED_FIFO 80, start time
+getLog(o, mdl, 'Tail', 5)
+stopModel(o, mdl)                                   % summary: steps, overruns, lateness
+addRunOnBoot(o, mdl)                                % starts at every boot from now on</pre>
+<p>See <a href="run_on_boot.html">Run on boot</a> for the unit, the restart policy and the logs.</p>
+
+<h2>Troubleshooting</h2>
+<table>
+<tr><th>Symptom</th><th>Cause and fix</th></tr>
+<tr><td><code>o1board:noAnswer</code></td><td>Board not booted yet, cable, or wrong address.</td></tr>
+<tr><td><code>o1board:auth</code></td><td>Key not on the board: step 2.</td></tr>
+<tr><td><code>o1board:hostKey</code></td><td>Board flashed again: <code>ssh-keygen -R 192.168.7.2</code>.</td></tr>
+<tr><td>Build stops with "requires an active SSH connection"</td><td><code>o1_connect</code> was not run in this MATLAB
+session (R2026b checks the link before it generates code).</td></tr>
+<tr><td>The log says the program runs with normal priority</td><td>No passwordless sudo, or no <code>setcap</code>:
+checks <code>sudo</code> and <code>rt_rights</code>.</td></tr>
+<tr><td>PWM block status is negative</td><td>Overlay not enabled or udev rule missing: checks
+<code>pwm_*</code> and <code>udev_pwm</code>.</td></tr>
+<tr><td>A model must be stopped and Simulink is gone</td><td><code>stopModel(o1board, mdl)</code>; its outputs go to
+their safe values.</td></tr>
+</table>
+</body>
+</html>

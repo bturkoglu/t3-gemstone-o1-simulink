@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Serial Write</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Serial Write</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.SerialWrite</code></p>
+<p>Writes the input vector to a serial port (UART) of the T3 Gemstone O1 each sample, without blocking. The bytes of
+the input are sent as they are in memory (little endian), so a uint8 vector goes out byte by byte. The sample time is
+inherited from the input.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (in)</td><td>numeric or boolean</td><td>vector</td><td>Bytes to send. To send a frame that Serial Read can find again, start it with a header, e.g. <code>uint8([170 85 ...])</code>.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = all bytes queued; -11 = output buffer full, the bytes were dropped in whole or in part; other negative values = error code.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Serial device (<code>Device</code>)</td><td><code>/dev/ttyS3</code></td><td>UART-MAIN1 on the header: TX GPIO14 (pin 8), RX GPIO15 (pin 10).</td></tr>
+<tr><td>Baud rate (<code>BaudRate</code>)</td><td>115200</td><td>Any rate the UART can make.</td></tr>
+<tr><td>Data bits (<code>DataBits</code>)</td><td>8</td><td>5..8.</td></tr>
+<tr><td>Parity (<code>Parity</code>)</td><td>none</td><td>none, odd or even.</td></tr>
+<tr><td>Stop bits (<code>StopBits</code>)</td><td>1</td><td>1 or 2.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Does nothing; status 0.</p>
+
+<h2>Use</h2>
+<ul>
+<li>A byte takes (1 + data bits + parity + stop bits) / baud seconds: at 115200 8N1 about 87 &micro;s. Keep the
+bytes per second (input length x sample rate) below about baud/10, or the output buffer fills and status turns
+-11.</li>
+<li>A Serial Read block on the same device shares the open port and must use the same settings.</li>
+<li>At stop, bytes still queued get at most 100 ms to go out; the rest is discarded.</li>
+<li>Board facts (other UARTs, overlays, permissions): see <a href="serial_read.html">Serial Read</a>.</li>
+</ul>
+
+</body>
+</html>

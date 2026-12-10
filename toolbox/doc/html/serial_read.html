@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Serial Read</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Serial Read</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.SerialRead</code></p>
+<p>Reads fixed-length frames from a serial port (UART) of the T3 Gemstone O1 without blocking. Each sample the block
+reads every byte waiting and cuts the byte stream into frames of Length bytes.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (out)</td><td>uint8</td><td>Length x 1</td><td>Frame (header included). Holds its last value when no frame arrived; zeros at the start.</td></tr>
+<tr><td>count (out)</td><td>int32</td><td>1</td><td>Newest: complete frames read in this sample. In order: 1 or 0. Negative = error code; -5 when the port hung up (for example a USB adapter was unplugged).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Serial device (<code>Device</code>)</td><td><code>/dev/ttyS3</code></td><td>UART-MAIN1 on the header (pins below).</td></tr>
+<tr><td>Baud rate (<code>BaudRate</code>)</td><td>115200</td><td>Any rate the UART can make, not only the standard ones (for example 100000).</td></tr>
+<tr><td>Data bits (<code>DataBits</code>)</td><td>8</td><td>5..8.</td></tr>
+<tr><td>Parity (<code>Parity</code>)</td><td>none</td><td>none, odd or even. With parity on, bytes with a parity or framing error are dropped.</td></tr>
+<tr><td>Stop bits (<code>StopBits</code>)</td><td>1</td><td>1 or 2.</td></tr>
+<tr><td>Bytes per frame (<code>Length</code>)</td><td>8</td><td>1..1024, header included.</td></tr>
+<tr><td>Frames start with a header (<code>UseHeader</code>)</td><td>off</td><td>See below.</td></tr>
+<tr><td>Header bytes (<code>Header</code>)</td><td>[170 85]</td><td>1..8 bytes (0..255), shorter than Length. Used only with UseHeader.</td></tr>
+<tr><td>Frame to output (<code>Mode</code>)</td><td>Newest</td><td>Newest or In order (below).</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.01</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Frames</h2>
+<p>A serial port carries a byte stream, not messages. The block makes fixed-length frames out of it, so its output
+has a fixed size:</p>
+<ul>
+<li>With a header, a frame is the header followed by the rest of its Length bytes. Bytes before a header are
+skipped, so the block finds the frame boundaries again after a lost or extra byte; such an error costs at most two
+frames. A header that also occurs inside the data can be taken for a frame start until the next real header
+comes.</li>
+<li>Without a header, frames are consecutive pieces of Length bytes, counted from the first byte received after the
+model starts. This is right only when the sender starts after the model and no byte is ever lost. Use a header
+otherwise.</li>
+</ul>
+<p>Which frame is output:</p>
+<ul>
+<li><b>Newest</b> (default): the newest complete frame; older complete frames that arrived in the same sample are
+dropped, as in UDP Receive. For sensor values and set points, where only the latest value counts.</li>
+<li><b>In order</b>: one frame per sample, oldest first; the rest wait for later samples. For message streams where
+every frame counts. If the sender makes more than one frame per sample, the backlog grows until the kernel's buffer
+is full and drops bytes.</li>
+</ul>
+<p>Each port has a 4 KiB buffer in the program. A Serial Write block on the same device shares the open port; both
+blocks must use the same settings (the second one otherwise reports an error code at start). Use one Serial Read
+block per port.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros and count 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li><code>/dev/ttyS3</code> is UART-MAIN1: TX GPIO14 (pin 8), RX GPIO15 (pin 10). When the overlay
+<code>k3-am67a-t3-gem-o1-pwm-epwm0-gpio5-gpio14.dtbo</code> is enabled, its TX pin is off.</li>
+<li>More UARTs through overlays in <code>/boot/uEnv.txt</code>: <code>/dev/ttyS6</code> (UART-MAIN6, RX GPIO4,
+TX GPIO17, overlay <code>k3-am67a-t3-gem-o1-uart-ttys6.dtbo</code>; turns Bluetooth off) and <code>/dev/ttyS0</code>
+(UART-WKUP0, RX GPIO7, TX GPIO24, overlay <code>k3-am67a-t3-gem-o1-uart-ttys0.dtbo</code>).
+<code>/dev/ttyS2</code> is the Linux console; do not use it.</li>
+<li>The SSH user needs read and write access to the device (on Ubuntu usually through group <code>dialout</code>;
+check with <code>ls -l /dev/ttyS3</code>).</li>
+<li>No flow control. The block opens the port for itself (TIOCEXCL), so no other program can take bytes from it.</li>
+</ul>
+
+</body>
+</html>

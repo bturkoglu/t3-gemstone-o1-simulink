@@ -1,0 +1,10 @@
+/* Help pages of the O1 blocks. Copyright (c) 2026 the t3-gemstone-o1-simulink authors. MIT license. */
+body { font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.45; margin: 20px 28px; max-width: 980px; color: #222; }
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 18px; margin-top: 26px; border-bottom: 1px solid #ccc; padding-bottom: 2px; }
+p.lib { color: #555; margin-top: 0; }
+table { border-collapse: collapse; margin: 8px 0 12px 0; }
+th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; vertical-align: top; }
+th { background: #f2f2f2; }
+code, pre { font-family: Menlo, Consolas, monospace; font-size: 13px; }
+pre { background: #f6f6f6; border: 1px solid #ddd; padding: 8px; overflow-x: auto; }

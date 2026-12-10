@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MQTT Publish</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>MQTT Publish</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.MQTTPublish</code></p>
+<p>Publishes the input as one MQTT message per sample on a fixed topic, without blocking. The message is the raw bytes
+of the input, little endian, in column-major order, with no header: a 3 x 1 double input gives a 24-byte message. A
+background thread on the board keeps the connection to the broker (MQTT 3.1.1 over TCP), reconnects after a loss and
+sends the queued messages; the block only copies the message into a queue. No library is needed on the board.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>message (in)</td><td>double, single, int8..int64, uint8..uint64 or boolean</td><td>any, at most 65536 bytes</td><td>Message to publish this sample.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = queued for sending; otherwise the message was dropped and the <a href="#status">status code</a> says why.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Topic (<code>Topic</code>)</td><td>o1/data</td><td>1..1024 printable ASCII characters, without the wildcards + and #.</td></tr>
+<tr><td>QoS (<code>QoS</code>)</td><td>0</td><td>0 (at most once) or 1 (at least once: kept until the broker acknowledges it, sent again after a reconnect). QoS 2 is not supported.</td></tr>
+<tr><td>Retain (<code>Retain</code>)</td><td>off</td><td>The broker keeps the last message of the topic and gives it to new subscribers.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>-1</td><td>Seconds; -1 = inherited from the input.</td></tr>
+<tr><td>Broker address (<code>BrokerAddress</code>)</td><td>192.168.7.1</td><td>Host name or IP address of the broker. 192.168.7.1 is the computer on the USB network.</td></tr>
+<tr><td>Broker port (<code>BrokerPort</code>)</td><td>1883</td><td>TCP port, 1..65535.</td></tr>
+<tr><td>Client ID (<code>ClientID</code>)</td><td>empty</td><td>Empty = <code>o1</code> + the board's host name (up to 10 letters and digits) + the process ID.</td></tr>
+<tr><td>Keep-alive (<code>KeepAlive</code>)</td><td>10</td><td>Seconds, 0..65535; 0 = off. The connection counts as lost when the broker does not answer within this time.</td></tr>
+<tr><td>User name, password (<code>Username</code>, <code>Password</code>)</td><td>empty</td><td>Empty = none. A password needs a user name.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Nothing is sent; status is 0.</p>
+
+<h2 id="connection">Connection</h2>
+<ul>
+<li>All MQTT Publish and <a href="mqtt_subscribe.html">MQTT Subscribe</a> blocks with the same broker address, port
+and client ID share one connection and one background thread. Their keep-alive, user name and password must be the
+same, otherwise the second block gets status -2. Up to 8 connections and 32 blocks of each kind per program.</li>
+<li>The connection starts when the program starts. Until the broker accepts it, and while it is lost, messages are
+dropped, not stored: the status is 0, -3 or -4. The thread tries again after 0.25 s, doubling the wait up to 4 s.</li>
+<li>Each block queues up to 32 messages. A message that finds the queue full is dropped with status -7; this happens
+when the network is slower than the sample rate, or with QoS 1 when the broker acknowledges slowly.</li>
+<li>After a loss, QoS 0 messages still in the queue are dropped; QoS 1 messages not yet acknowledged are sent again
+with the DUP flag. The session is clean: the broker keeps nothing for the board between connections.</li>
+<li>When the program stops, the last block of a connection sends the messages still queued, waits up to 1 s for the
+acknowledgements of QoS 1 messages and sends DISCONNECT.</li>
+<li>Two programs that use the same explicit client ID take the connection from each other (the broker closes the
+older one). Leave the client ID empty unless the broker needs a fixed one.</li>
+<li>Plain TCP only: no TLS. User name and password are stored in the model and in the generated code, and sent
+unencrypted. Use them on a trusted network only.</li>
+</ul>
+
+<h2 id="status">Status codes</h2>
+<p>Output of both MQTT blocks. Details, such as the reason for -2 or the broker's answer for -5, are printed by the
+program on the board (in <code>&lt;executable&gt;.log</code> next to the program).</p>
+<table>
+<tr><th>Code</th><th>Meaning</th></tr>
+<tr><td>1</td><td>Publish: message queued. Subscribe: connected and subscription acknowledged.</td></tr>
+<tr><td>0</td><td>Connecting (Subscribe: connected, subscription not yet acknowledged). In simulation always 0.</td></tr>
+<tr><td>-1</td><td>No MQTT driver in this build (only Linux and macOS builds have one).</td></tr>
+<tr><td>-2</td><td>Invalid or conflicting settings, or too many blocks or connections.</td></tr>
+<tr><td>-3</td><td>Broker not reachable: name not resolved, TCP connection failed (3 s limit) or no answer to CONNECT within 5 s.</td></tr>
+<tr><td>-4</td><td>Connection lost: closed by the broker, network error, or no answer to a keep-alive ping.</td></tr>
+<tr><td>-5</td><td>Broker refused the connection, for example wrong user name or password, or client ID not allowed.</td></tr>
+<tr><td>-6</td><td>Subscribe: broker refused the subscription (for example by its access rules).</td></tr>
+<tr><td>-7</td><td>Publish: queue full (32 messages waiting); this message was dropped.</td></tr>
+</table>
+
+<h2 id="broker">Broker</h2>
+<p>Any MQTT 3.1.1 broker works, on the computer, on the board or elsewhere on the network. Mosquitto 2 accepts only
+local connections by default; for the board to connect, its configuration file needs a listener, for example:</p>
+<pre>listener 1883
+allow_anonymous true</pre>
+<p>or a <code>password_file</code> instead of <code>allow_anonymous</code>. The computer's firewall must let the
+board reach the port. Mosquitto's <code>mosquitto_sub -h &lt;broker&gt; -t 'o1/#' -v</code> shows the messages.</p>
+<p>Reading the messages: in MATLAB, <code>typecast(uint8(payload), 'double')</code> gives the input back (on a
+little-endian computer). In Python, <code>struct.unpack('&lt;3d', payload)</code> for a 3 x 1 double input.</p>
+
+<h2>Real-time behavior</h2>
+<p>The step function never waits for the network: it locks a mutex that the background thread holds only to copy one
+message, copies the message and wakes the thread with a one-byte non-blocking write. The background thread runs at
+normal (not real-time) priority. Starting the program and stopping it can take longer (up to about 3 s to send the
+last messages and disconnect).</p>
+
+</body>
+</html>

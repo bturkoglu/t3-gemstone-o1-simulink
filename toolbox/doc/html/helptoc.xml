@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help-browser contents. buildtool doc sets the text of the top item from the README heading. -->
+<toc version="2.0">
+    <tocitem target="index.html">T3 Gemstone O1 Target for Simulink
+        <tocitem target="getting_started.html" image="HelpIcon.GETTING_STARTED">Getting Started</tocitem>
+        <tocitem target="index.html#board" image="HelpIcon.USER_GUIDE">Board Preparation
+            <tocitem target="setup.html">Hardware Setup</tocitem>
+        </tocitem>
+        <tocitem target="examples.html" image="HelpIcon.EXAMPLES">Examples</tocitem>
+        <tocitem target="pil_profiling.html" image="HelpIcon.USER_GUIDE">PIL and Execution-Time Profiling</tocitem>
+        <tocitem target="matlab_coder.html" image="HelpIcon.USER_GUIDE">Deploy MATLAB Functions (MATLAB Coder)</tocitem>
+        <tocitem target="index.html#functions" image="HelpIcon.FUNCTION">Functions
+            <tocitem target="o1board.html">o1board</tocitem>
+            <tocitem target="run_on_boot.html">Run on boot</tocitem>
+            <tocitem target="check_board.html">o1_check_board</tocitem>
+            <tocitem target="video_stream_receive.html">o1_video_viewer</tocitem>
+        </tocitem>
+        <tocitem target="index.html#blocks" image="HelpIcon.BLOCK">Blocks
+            <tocitem target="imu.html">IMU (ICM-20948)</tocitem>
+            <tocitem target="digital_output.html">Digital Output</tocitem>
+            <tocitem target="digital_input.html">Digital Input</tocitem>
+            <tocitem target="pwm.html">PWM</tocitem>
+            <tocitem target="tidl.html">TIDL Inference</tocitem>
+            <tocitem target="udp_send.html">UDP Send</tocitem>
+            <tocitem target="udp_receive.html">UDP Receive</tocitem>
+            <tocitem target="mqtt_publish.html">MQTT Publish</tocitem>
+            <tocitem target="mqtt_subscribe.html">MQTT Subscribe</tocitem>
+            <tocitem target="barometer.html">Barometer (LPS22DF)</tocitem>
+            <tocitem target="serial_read.html">Serial Read</tocitem>
+            <tocitem target="serial_write.html">Serial Write</tocitem>
+            <tocitem target="i2c_read.html">I2C Controller Read</tocitem>
+            <tocitem target="i2c_write.html">I2C Controller Write</tocitem>
+            <tocitem target="spi_transfer.html">SPI Controller Transfer</tocitem>
+            <tocitem target="can_transmit.html">CAN Transmit</tocitem>
+            <tocitem target="can_receive.html">CAN Receive</tocitem>
+            <tocitem target="alsa_audio_capture.html">ALSA Audio Capture</tocitem>
+            <tocitem target="alsa_audio_playback.html">ALSA Audio Playback</tocitem>
+            <tocitem target="v4l2_video_capture.html">V4L2 Video Capture</tocitem>
+            <tocitem target="video_display.html">Video Display</tocitem>
+            <tocitem target="video_stream_send.html">Video Stream Send</tocitem>
+            <tocitem target="video_stream_receive.html">Video Stream Receive (computer)</tocitem>
+            <tocitem target="task_statistics.html">Task Statistics</tocitem>
+        </tocitem>
+    </tocitem>
+</toc>

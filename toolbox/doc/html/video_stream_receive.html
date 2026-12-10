@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Video Stream Receive (computer) and o1_video_viewer</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Video Stream Receive (computer) and o1_video_viewer</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.VideoStreamReceive</code> &middot; function
+<code>o1_video_viewer</code></p>
+<p>Receive the stream of a <a href="video_stream_send.html">Video Stream Send</a> block on this computer: in a figure
+with <code>o1_video_viewer</code>, or as a signal in a Simulink model that is simulated on the computer in normal
+mode with the Video Stream Receive (computer) block. Both need only base MATLAB (<code>udpport</code>,
+<code>imread</code>). The block is for the computer only: a model built for the board cannot contain it.</p>
+
+<h2>o1_video_viewer</h2>
+<pre>o1_video_viewer                                  % UDP port 25300, until the figure is closed
+o1_video_viewer(port)                            % the block's RemotePort
+stats = o1_video_viewer(port, 'Duration', 30)    % stop after 30 s
+stats = o1_video_viewer(port, 'Visible', 'off')  % no window (scripts, tests)</pre>
+<p>The figure title shows the frame ID, the size, the frames shown per second and the frames lost. Each pass reads
+the datagrams that arrived and shows only the newest whole frame, so a slow computer drops frames and never falls
+behind. <code>stats</code> has the fields Shown (frames shown), Frames (whole frames received), Lost (frame IDs
+never received whole), Late and Bad (datagrams dropped), LastId, LastImage, Seconds and Fps (frames shown per
+second).</p>
+
+<h2>Video Stream Receive (computer): ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>image (out)</td><td>uint8</td><td>Height x Width x 3 (RGB) or Height x Width (Gray)</td><td>Newest whole frame, held until a newer one arrives; zeros before the first.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = new frame in this sample; 0 = none; -22 = the newest frame is not Width x Height (it is not output).</td></tr>
+<tr><td>frameId (out)</td><td>double</td><td>1</td><td>Id of the frame in image (the sender counts the frames it takes); -1 before the first. A gap is a frame lost on the way or skipped here.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Local UDP port (<code>LocalPort</code>)</td><td>25300</td><td>The sender's <code>RemotePort</code>.</td></tr>
+<tr><td>Image width (<code>Width</code>), height (<code>Height</code>)</td><td>640, 480</td><td>Size as sent, after the sender's downscaling.</td></tr>
+<tr><td>Output image (<code>OutputFormat</code>)</td><td>RGB</td><td><code>RGB</code>: gray frames give R = G = B. <code>Gray</code>: RGB frames give 0.299 R + 0.587 G + 0.114 B.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.05</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Behavior</h2>
+<ul>
+<li>Each sample reads the datagrams that arrived (at most 20,000), joins them into frames and decodes only the newest
+whole one (JPEG through a temporary file and <code>imread</code>).</li>
+<li>Frames only go forward: datagrams of a frame older than the newest whole one are dropped, at most four frames are
+joined at a time, and a new session number (the board program restarted) starts afresh.</li>
+<li>A simulation runs as fast as it can, so without pacing most samples see no new frame. Turn on simulation pacing
+(<code>set_param(model, 'EnablePacing', 'on')</code>, or Run &gt; Simulation Pacing) to step in real time.</li>
+<li>Also usable from MATLAB: <code>rx = o1.VideoStreamReceive('LocalPort', 25300, 'Width', 320, 'Height', 240);
+[img, status, id] = rx();</code></li>
+</ul>
+
+</body>
+</html>

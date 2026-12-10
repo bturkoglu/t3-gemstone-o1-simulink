@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Video Display</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Video Display</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.VideoDisplay</code></p>
+<p>Shows a uint8 RGB or gray image on a display connected to the T3 Gemstone O1 (HDMI, or a DSI panel), for
+example the output of the <a href="v4l2_video_capture.html">V4L2 Video Capture</a> block. The block draws through
+the kernel's mode-setting interface (DRM/KMS) into two screen buffers and swaps them at the vertical blank, so the
+picture does not tear and no desktop or extra package is needed. It never waits for the display: an image that
+comes while the previous one still waits for the vertical blank is dropped.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>image (in)</td><td>uint8</td><td>Height x Width x 3 (RGB) or Height x Width (gray), fixed, at most 8192 x 8192</td><td>Image to show.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = image drawn and its page flip queued; 0 = image dropped (the previous one still waits for the display); negative = error code.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Display device (<code>Device</code>)</td><td><code>auto</code></td><td><code>auto</code>: the first <code>/dev/dri/card*</code> that can set modes and has a display connected. Or a path such as <code>/dev/dri/card1</code>.</td></tr>
+<tr><td>Connector (<code>Connector</code>)</td><td><code>auto</code></td><td><code>auto</code>: the first connected one. Or a name such as <code>HDMI-A-1</code> or <code>DSI-1</code>; when the name is not found, the driver prints the connectors it sees.</td></tr>
+<tr><td>Screen mode (<code>ScreenSize</code>)</td><td>[0 0]</td><td>[width height] of the mode to set, at the highest refresh rate the display offers for it (interlaced modes are skipped). [0 0]: the display's preferred mode. When the size is not offered, the driver prints the modes that are.</td></tr>
+<tr><td>Scaling (<code>Scaling</code>)</td><td>Fit to screen</td><td><code>Fit to screen</code>: as large as the screen allows with the image's aspect ratio, nearest neighbor, centered, black borders. <code>One to one</code>: one image pixel per screen pixel, centered; an image larger than the screen is cropped to its center.</td></tr>
+</table>
+<p>The block inherits its sample time.</p>
+
+<h2>Timing</h2>
+<ul>
+<li>Each step that shows an image writes the whole screen rectangle of the image into the hidden buffer (one pass,
+about 4 bytes per screen pixel; for 1920 x 1080 about 8 MB) and queues a page flip. In a model with a fast base
+rate, put the block in a slower rate and turn on multitasking
+(<code>o1_prepare_model(mdl, struct('multitasking', true))</code>), as for the camera block. A smaller screen mode
+(<code>ScreenSize</code> [1280 720]) costs less.</li>
+<li>At most one flip waits at a time: at 60 Hz the screen shows at most 60 images a second, and a faster block
+drops the rest (status 0). If the flip event never comes (display unplugged), the block starts drawing again after
+1 s.</li>
+<li>The screen mode is set once, when the model starts. When the program ends, the kernel gives the display back to
+the text console.</li>
+</ul>
+
+<h2>Status and error codes</h2>
+<ul>
+<li>-2: no such device, or no connector of that name.</li>
+<li>-19: no display connected (to that connector).</li>
+<li>-22: screen mode not offered (the driver prints the modes), or a bad setting.</li>
+<li>-13: the display is held by another program (a desktop session), or the user may not open the device. The
+driver prints which.</li>
+<li>-95: no card that can set modes.</li>
+</ul>
+<p>Messages of the driver start with <code>o1_display:</code> and go to the program's log
+(<code>o1board.getLog</code>). At start-up it prints the device, connector, mode and the size the image is shown
+at.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Shows nothing; status 0. A model built for the computer (host test build) gets a stub that returns -1.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>No extra package: the driver uses only the kernel interface (<code>drm/drm.h</code> and
+<code>drm/drm_mode.h</code>, which come with the build tools in <code>linux-libc-dev</code>).</li>
+<li>The model must be the only program that drives the display. On the O1 Minimal image this is the case. On the
+Desktop and Kiosk images the desktop session holds the display; stop it first with
+<code>sudo systemctl stop display-manager</code> (start it again afterwards), or send the images to the computer with
+<a href="video_stream_send.html">Video Stream Send</a> instead.</li>
+<li>The SSH user needs access to <code>/dev/dri/card*</code> (group <code>video</code>).</li>
+</ul>
+
+</body>
+</html>

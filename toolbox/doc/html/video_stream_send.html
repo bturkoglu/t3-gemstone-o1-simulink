@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Video Stream Send</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Video Stream Send</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.VideoStreamSend</code></p>
+<p>Sends a uint8 RGB or gray image from the T3 Gemstone O1 to a computer over UDP, JPEG-coded or raw, optionally
+downscaled, for example the output of the <a href="v4l2_video_capture.html">V4L2 Video Capture</a> block or of an
+image-processing step. On the computer, <code>o1_video_viewer</code> shows the stream in a figure and the
+<a href="video_stream_receive.html">Video Stream Receive (computer)</a> block outputs it in a Simulink model. The
+block never waits for the network.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>image (in)</td><td>uint8</td><td>Height x Width x 3 (RGB) or Height x Width (gray), fixed, at most 8192 x 8192</td><td>Image to send.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = image taken (coded and sent, or being sent); 0 = image skipped because the previous frame is still being sent; negative = error code (that frame is given up; -101 network unreachable, -90 JPEG larger than 65535 datagrams).</td></tr>
+<tr><td>bytes (out)</td><td>int32</td><td>1</td><td>Payload bytes of the frame taken in this step (the JPEG size, or W x H x 3 or W x H raw); 0 when skipped.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Destination IPv4 address (<code>RemoteAddress</code>)</td><td><code>192.168.7.1</code></td><td>The computer: over USB networking 192.168.7.1; otherwise the computer's address on the board's network (<code>o1board(ip).hostAddress</code> shows the address the board sees).</td></tr>
+<tr><td>Destination UDP port (<code>RemotePort</code>)</td><td>25300</td><td>The port the computer listens on.</td></tr>
+<tr><td>Local UDP port (<code>LocalPort</code>)</td><td>0</td><td>0: any free port.</td></tr>
+<tr><td>Compression (<code>Compression</code>)</td><td>JPEG</td><td><code>JPEG</code>: baseline JPEG, 4:2:0 chroma for RGB. <code>None</code>: raw pixels.</td></tr>
+<tr><td>JPEG quality (<code>Quality</code>)</td><td>75</td><td>1..100: the example quantization tables of the JPEG standard (Annex K), scaled with the usual quality formula (50 = the tables as they are).</td></tr>
+<tr><td>Downscale factor (<code>Downscale</code>)</td><td>1</td><td>1, 2 or 4: sends floor(W/n) x floor(H/n) pixels, each the rounded mean of an n x n block.</td></tr>
+<tr><td>Largest datagram (<code>DatagramSize</code>)</td><td>8192</td><td>Bytes per datagram, 32-byte header included, 576..65507. 1472 fits an Ethernet frame without IP fragmentation; larger datagrams need fewer system calls but lose the whole datagram when one fragment is lost.</td></tr>
+</table>
+<p>The block inherits its sample time.</p>
+
+<h2>Stream</h2>
+<p>Each frame goes out in datagrams of at most <code>DatagramSize</code> bytes. Each datagram has a 32-byte
+little-endian header: <code>O1VS</code>, version 1, format (0 raw gray, 1 raw RGB, 2 JPEG gray, 3 JPEG RGB), header
+size, a session number chosen at start-up, the frame ID (counts the frames taken), the frame size, the offset of
+the payload in the frame, width, height, fragment index and fragment count. Raw payloads are row-major and
+interleaved (R G B R G B ...). The full description is in <code>toolbox/src/o1_vstream.h</code>, so other programs
+(Python, a ROS node) can receive the stream too.</p>
+
+<h2>Timing</h2>
+<ul>
+<li>The block keeps one frame in flight. A step codes the image (when it is taken) and sends datagrams until the
+frame is out or the socket buffer is full; the rest goes out in the next steps, and new images are skipped meanwhile
+(status 0). So the frame rate adapts to the link, and a frame not out after 1 s is given up.</li>
+<li>Coding runs in the block's step and takes a few milliseconds for a 640 x 480 RGB image (measured on a desktop
+computer; the Cortex-A53 cores of the board are slower).
+In a model with a fast base rate, put the block in a slower rate and turn on multitasking
+(<code>o1_prepare_model(mdl, struct('multitasking', true))</code>). Downscale 2 cuts the coding work by about four.</li>
+<li>Sizes: the 320 x 240 test image of the host test (smooth gradients) gives about 5.5 kB at quality 90; camera
+images have more detail and give more. Raw RGB at 640 x 480 is 921,600 bytes a frame, 18 MB/s at 20 frames per
+second: use JPEG or downscaling over USB or Wi-Fi.</li>
+</ul>
+
+<h2>On the computer</h2>
+<pre>o1_video_viewer(25300)                            % figure; close it to stop
+stats = o1_video_viewer(25300, 'Duration', 30)    % 30 s, then frames shown, lost, ...</pre>
+<p>The computer's firewall must let MATLAB receive UDP on the port.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Sends nothing; status 0 and bytes 0. A model built for the computer (host test build) sends for real, so the
+stream can be tried without a board.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>No extra package: the JPEG encoder is part of the driver (<code>o1_jpeg.c</code>) and the socket code uses only
+the C library.</li>
+</ul>
+
+</body>
+</html>

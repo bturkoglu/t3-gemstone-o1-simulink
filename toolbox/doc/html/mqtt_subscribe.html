@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MQTT Subscribe</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>MQTT Subscribe</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.MQTTSubscribe</code></p>
+<p>Subscribes to an MQTT topic filter and outputs the newest message each sample, without blocking. The message bytes
+are read as Length elements of DataType, little endian (what <a href="mqtt_publish.html">MQTT Publish</a> sends): a
+shorter message is followed by zeros, a longer one is cut. When no message arrived since the previous sample, data and
+length hold their values (zeros at the start). A background thread on the board receives the messages; the block only
+copies the newest one.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (out)</td><td>DataType</td><td>Length x 1</td><td>Newest message.</td></tr>
+<tr><td>length (out)</td><td>int32</td><td>1</td><td>Bytes in the newest message; larger than Length x element size when it was cut.</td></tr>
+<tr><td>count (out)</td><td>int32</td><td>1</td><td>Messages that arrived since the previous sample; 0 = nothing new.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = subscribed; see the <a href="mqtt_publish.html#status">status codes</a>.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Topic filter (<code>Topic</code>)</td><td>o1/data</td><td>1..1024 printable ASCII characters. <code>+</code> stands for one level, <code>#</code> (last) for all levels below: <code>sensors/+/temp</code>, <code>commands/#</code>.</td></tr>
+<tr><td>QoS (<code>QoS</code>)</td><td>0</td><td>Highest QoS the broker uses to deliver: 0 or 1. With 1 the block acknowledges each message.</td></tr>
+<tr><td>Data type of the elements (<code>DataType</code>)</td><td>double</td><td>double, single, int8, uint8, int16, uint16, int32, uint32 or boolean.</td></tr>
+<tr><td>Number of elements (<code>Length</code>)</td><td>4</td><td>1..65536; Length x element size at most 65536 bytes.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.01</td><td>Seconds.</td></tr>
+<tr><td>Broker address, port, client ID, keep-alive, user name, password</td><td></td><td>As for <a href="mqtt_publish.html">MQTT Publish</a>; blocks with the same address, port and client ID share one <a href="mqtt_publish.html#connection">connection</a>.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros, length 0, count 0 and status 0.</p>
+
+<h2>Use</h2>
+<ul>
+<li>With a wildcard filter, data is the newest message on any matching topic; the block does not output the topic.
+Use one block per topic when the messages must be told apart.</li>
+<li>Messages that arrive between two samples are counted, but only the newest is output.</li>
+<li>Retained messages: on subscribing, the broker sends the last retained message of each matching topic, so data can
+be valid before anything new is published.</li>
+<li>While the connection is lost, data holds the last message and count is 0. After a reconnect the block subscribes
+again; messages published meanwhile are not delivered (clean session).</li>
+<li>Watchdog: use count (0 for too many samples in a row) or status (not 1) to detect a sender or broker that went
+away, for example to disarm the <a href="pwm.html">PWM</a> block.</li>
+<li>Blocks on one connection whose filters overlap each get the messages that match them. A broker may send one copy
+per matching subscription (MQTT 3.1.1, section 3.3.5); count then counts each copy. Give the blocks different client
+IDs if this matters.</li>
+<li>Broker setup: <a href="mqtt_publish.html#broker">MQTT Publish, Broker</a>.</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ALSA Audio Capture</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>ALSA Audio Capture</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.AudioCapture</code></p>
+<p>Captures audio from an ALSA device on the T3 Gemstone O1, for example a USB microphone, and outputs one frame of
+signed 16-bit samples per sample. The block's sample time is FrameSize / SampleRate (480 samples at 48 kHz: 10 ms).
+It never waits for the sound card.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>audio (out)</td><td>int16</td><td>FrameSize x Channels</td><td>One frame, one column per channel. Zeros when status is not 1 or 2.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>1 = new frame; 2 = new frame after older frames were dropped; 0 = no full frame ready; negative = error code.</td></tr>
+<tr><td>overruns (out)</td><td>int32</td><td>1</td><td>Audio losses since the start (see below).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>ALSA device name (<code>Device</code>)</td><td><code>default</code></td><td>For example <code>plughw:1,0</code> (card 1, device 0, with rate, format and channel conversion) or <code>hw:1,0</code> (no conversion). <code>arecord -l</code> lists the cards on the board.</td></tr>
+<tr><td>Sample rate (<code>SampleRate</code>)</td><td>48000</td><td>Hz, 1000..384000. A <code>hw:</code> device must run this rate itself.</td></tr>
+<tr><td>Number of channels (<code>Channels</code>)</td><td>1</td><td>1..32.</td></tr>
+<tr><td>Samples per channel in one frame (<code>FrameSize</code>)</td><td>480</td><td>Sets the sample time: FrameSize / SampleRate seconds. The model's fixed step must divide it.</td></tr>
+</table>
+
+<h2>Overruns and delay</h2>
+<p>The model clock and the sound card clock never run at exactly the same rate. The block opens the device
+non-blocking, with a device buffer of 8 frames, and starts the stream in its first step (not at model start-up, so the
+wait for Simulink in external mode does not fill the buffer). Each step:</p>
+<ul>
+<li>no full frame waiting: status 0, audio zeros. This happens in the first step and now and then when the sound card
+runs slower than the model clock;</li>
+<li>one or two full frames waiting: the oldest is output, status 1;</li>
+<li>three or more full frames waiting (the model fell behind, or the sound card runs faster): the oldest are read and
+thrown away until two remain, then one is output; status 2 and overruns + 1. The delay from microphone to output
+therefore stays below about three frames;</li>
+<li>the device buffer was full before the model read it (an ALSA overrun, e.g. after a long stall): the stream is
+restarted, status 0 and overruns + 1.</li>
+</ul>
+<p>The counts are events, not samples. Count the steps with status 0 to see frames missing because the sound card
+was slower.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros, status 0 and overruns 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>The driver uses alsa-lib: <code>sudo apt install libasound2-dev</code> (it brings <code>libasound2</code>).
+<code>alsa-utils</code> gives <code>arecord</code>, <code>aplay</code> and <code>amixer</code> for checks.</li>
+<li>The O1 image loads the USB audio class driver (<code>snd-usb-audio</code>), so USB microphones and USB sound cards
+appear as ALSA cards.</li>
+<li>For the shortest and steadiest timing use <code>plughw:</code> or <code>hw:</code> devices. <code>default</code>
+may go through software mixing or a sound server.</li>
+<li>The SSH user needs access to <code>/dev/snd</code> (group <code>audio</code>, or the program running as root).</li>
+<li>Typical error codes: -2 unknown device, -16 device in use, -22 rate or channel count not possible on a
+<code>hw:</code> device, -19 device unplugged. The driver also prints the reason on the program's error output
+(<code>&lt;executable&gt;.log</code> when Simulink starts the program).</li>
+</ul>
+
+</body>
+</html>

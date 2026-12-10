@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CAN Transmit</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>CAN Transmit</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.CANTransmit</code></p>
+<p>Sends one CAN data frame per sample through Linux SocketCAN (raw socket), without blocking. Classic CAN and CAN FD.
+The sample time is inherited from the input.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (in)</td><td>uint8</td><td>Length</td><td>Data bytes of the frame. Ignored when Length is 0 (any size is then accepted).</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = queued; -105 or -11 = transmit queue full, frame dropped; -100 = interface down; other negative values = error code (-19: no such interface).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>CAN interface (<code>Interface</code>)</td><td><code>can0</code></td><td>SocketCAN interface name; <code>ip link show type can</code> lists them.</td></tr>
+<tr><td>Identifier (<code>ID</code>)</td><td>291 (0x123)</td><td>0..2047, or 0..536870911 (0x1FFFFFFF) when extended.</td></tr>
+<tr><td>Extended (29-bit) identifier (<code>Extended</code>)</td><td>off</td><td></td></tr>
+<tr><td>Data length (<code>Length</code>)</td><td>8</td><td>Classic CAN: 0..8. CAN FD: 0..8, 12, 16, 20, 24, 32, 48 or 64.</td></tr>
+<tr><td>Frame format (<code>FrameFormat</code>)</td><td>Classic CAN</td><td>Classic CAN or CAN FD.</td></tr>
+<tr><td>Bit rate switch (<code>BitRateSwitch</code>)</td><td>off</td><td>CAN FD only: data phase at the data bit rate.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Does nothing; status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>The O1 has one CAN interface with a TCAN1462-Q1 CAN FD transceiver. On image v2026.3 it is <code>can0</code>;
+<code>ip link show type can</code> lists it.</li>
+<li>The bit rate is set on the board, not by the block (setting it needs root):
+<pre>sudo ip link set can0 up type can bitrate 500000
+sudo ip link set can0 up type can bitrate 500000 dbitrate 2000000 fd on   # CAN FD</pre>
+After each boot the interface stays down until this command runs again.</li>
+<li>A frame needs another node on the bus to acknowledge it. Alone, the controller retries and the transmit queue
+fills (status -105). For a test without a bus: <code>sudo ip link set can0 type can bitrate 500000 loopback
+on</code>, or a virtual interface (<code>sudo modprobe vcan; sudo ip link add dev vcan0 type vcan; sudo ip link set
+up vcan0</code>; package <code>can-utils</code> has <code>candump</code> and <code>cansend</code>).</li>
+<li>CAN Receive blocks of the same program see the frames this block sends (SocketCAN's local loopback), as other
+nodes on the bus do.</li>
+<li>The block sends every sample. To send on an event, put it in an enabled or triggered subsystem.</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Digital Input</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Digital Input</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.DigitalInput</code></p>
+<p>Reads a GPIO line of the T3 Gemstone O1 40-pin header, chosen by line name, once per sample.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>value (out)</td><td>boolean</td><td>1</td><td>Level of the line.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = read; negative = error code, e.g. -2 for an unknown line name.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>GPIO line name (<code>Line</code>)</td><td><code>GPIO27</code></td><td>Line name as on the header labels. <code>gpioinfo</code> on the board lists them.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.01</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs 0 and status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>Uses libgpiod 1.6; the user must be in group <code>gpio</code>.</li>
+<li>Pull-up and pull-down resistors come from the board's device tree. Bias requests through the GPIO interface had
+no effect on any of the nine header pins checked, so the block offers none.</li>
+</ul>
+</body>
+</html>

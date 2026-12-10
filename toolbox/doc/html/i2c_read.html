@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>I2C Controller Read</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>I2C Controller Read</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.I2CRead</code></p>
+<p>Reads data from an I2C device as bus controller, once per sample, through Linux i2c-dev. With a register address,
+the block writes the address and then reads with a repeated start, in one transfer (the bus is not released in
+between).</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (out)</td><td>DataType</td><td>Length x 1</td><td>Elements read, in the board's byte order. Holds the last good value when a read fails; zeros at the start.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = read; negative = error code: -6 or -121 when the device does not answer, -13 without permission on the device file.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>I2C bus number (<code>Bus</code>)</td><td>1</td><td>Device file <code>/dev/i2c-&lt;Bus&gt;</code>. 1 = I2C-MCU0 on the header.</td></tr>
+<tr><td>7-bit device address (<code>Address</code>)</td><td>72 (0x48)</td><td>3..119 (0x03..0x77). In the dialog, <code>hex2dec('48')</code> or <code>0x48</code> also work.</td></tr>
+<tr><td>Write a register address before reading (<code>UseRegister</code>)</td><td>on</td><td>Off: a plain read.</td></tr>
+<tr><td>Register address (<code>Register</code>)</td><td>0</td><td>0..255, or 0..65535 with a 16-bit register address.</td></tr>
+<tr><td>Register address size (<code>RegisterSize</code>)</td><td>8 bit</td><td>8 bit or 16 bit (sent most significant byte first, as EEPROMs such as the AT24C512 expect).</td></tr>
+<tr><td>Data type of the elements (<code>DataType</code>)</td><td>uint8</td><td>uint8, int8, uint16, int16, uint32, int32, single or double.</td></tr>
+<tr><td>Number of elements (<code>Length</code>)</td><td>1</td><td>1..1024; at most 1024 bytes per read.</td></tr>
+<tr><td>Byte order of the device (<code>ByteOrder</code>)</td><td>Little endian</td><td>How the device sends elements wider than one byte. Big endian: the block swaps the bytes of each element.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.01</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros and status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>Bus 1 (<code>/dev/i2c-1</code>) is I2C-MCU0 on the header: SDA GPIO2 (pin 3), SCL GPIO3 (pin 5). T3's example
+<code>/boot/uEnv.txt</code> enables <code>k3-am67a-t3-gem-o1-i2c1-400000.dtbo</code> (400 kHz). The bus
+clock is set by the device tree, not by the block.</li>
+<li>On-board devices: the HDC2010 humidity and temperature sensor is on bus 3 (<code>/dev/i2c-3</code>) at 0x41,
+held by the kernel's hdc2010 driver; its ID registers 0xFC..0xFF read 49 54 D0 07. Bus 2 has the AT24C512 EEPROM
+at 0x51 (kernel at24 driver). The block reaches devices held by a kernel driver (one <code>I2C_RDWR</code> transfer per step); command-line tools need <code>-f</code> for them, as in <code>i2cget -f -y 3 0x41 0xfc</code>.</li>
+<li>The device files belong to group <code>i2c</code>; the SSH user must be in it
+(<code>sudo usermod -aG i2c gemstone</code>, then log in again).</li>
+<li><code>i2cdetect -y -r 1</code> (package <code>i2c-tools</code>) lists the devices on a bus. Addresses shown as
+<code>UU</code> are held by a kernel driver; the block can still read them, but writes may disturb that driver.</li>
+<li>Read and Write blocks on the same bus share one open device file; each transfer holds the bus until it ends, so
+blocks in different rate threads do not interleave inside a transfer.</li>
+</ul>
+
+</body>
+</html>

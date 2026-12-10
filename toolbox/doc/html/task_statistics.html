@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task Statistics</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Task Statistics</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.TaskStatistics</code></p>
+<p>Outputs the run-time statistics of one rate of the model as signals: steps, overruns, start lateness, step time
+and load. The numbers come from the real-time main program, so they are the counters it prints at exit. Use them in
+the model (for example to switch to a safe mode after an overrun) or watch them in external mode.</p>
+
+<h2>Ports</h2>
+<p>All outputs are double scalars and describe the rate as of the start of the current step.</p>
+<table>
+<tr><th>Port</th><th>Description</th></tr>
+<tr><td>steps (out)</td><td>Steps of the rate completed before the current one.</td></tr>
+<tr><td>overruns (out)</td><td>Overruns among them. Base rate: a step that ended after the next one was due. Slower rate of a multitasking model: a release missed because the previous run was still busy.</td></tr>
+<tr><td>maxLate (out)</td><td>Largest start lateness so far, in seconds, the current step included. Base rate: wake-up time minus due time. Slower rate: start of its step minus the due time of the base step that released it.</td></tr>
+<tr><td>stepTime (out)</td><td>Execution time of the last completed step, in seconds.</td></tr>
+<tr><td>maxStepTime (out)</td><td>Largest execution time so far, in seconds.</td></tr>
+<tr><td>load (out)</td><td>Share of wall time spent in the rate's step function, 0..1, over the last full load window; before the first window ends, since the start.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Rate (<code>Rate</code>)</td><td>-1</td><td>-1 = the rate this block runs in (set SampleTime to it); 0 = base rate; i = the i-th slower rate of a multitasking model, in order of increasing sample time.</td></tr>
+<tr><td>Load window (<code>LoadWindow</code>)</td><td>1</td><td>Seconds.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.001</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Relation to the printed summary</h2>
+<p>At exit the main prints, for example,
+<code>steps 2000, overruns 0, resyncs 0, max wake-up lateness 0.050 ms, max step time 0.020 ms, run time 2.000 s</code>
+and one line per slower rate. In the last step the block shows steps = printed steps - 1 and the same largest
+lateness. Its overruns and largest step time can be lower than the printed ones only if the last step overran or was
+the slowest, because the last step is not finished when the block reads.</p>
+
+<h2>Notes</h2>
+<ul>
+<li>In a single-tasking model all rates run in the base step, so the base rate's step time and load cover the whole
+model.</li>
+<li>The load is the share of one core used by the rate's step. Time spent by other programs or by the kernel is not
+included.</li>
+<li>The block reads values written by other threads (for example the base rate from a slower rate) without locks;
+the values are whole, but two neighboring updates can be mixed.</li>
+<li>Works in board builds and in host test builds made with <code>o1_prepare_model</code>. A program built with
+another main program gets -1 on every output; a rate the model does not have also gives -1.</li>
+</ul>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros.</p>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by buildtool doc; the name is the first heading of README.md. -->
+<productinfo>
+    <matlabrelease>R2026b</matlabrelease>
+    <name>T3 Gemstone O1 Target for Simulink</name>
+    <type>links_targets</type>
+    <icon></icon>
+    <help_location>doc/html</help_location>
+    <help_contents_icon></help_contents_icon>
+</productinfo>

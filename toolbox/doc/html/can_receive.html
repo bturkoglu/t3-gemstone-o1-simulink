@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CAN Receive</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>CAN Receive</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.CANReceive</code></p>
+<p>Receives CAN data frames through Linux SocketCAN (raw socket) without blocking. Each sample the block reads every
+frame waiting that passes its filter and outputs the newest one. Remote frames are not passed on.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (out)</td><td>uint8</td><td>8 x 1 (64 x 1 for CAN FD)</td><td>Data of the newest frame, zero after its length. Holds the last frame when none arrived; zeros at the start.</td></tr>
+<tr><td>id (out)</td><td>uint32</td><td>1</td><td>Identifier. For a 29-bit identifier bit 31 is also set (0x80000000 + identifier), as in SocketCAN, so 11-bit and 29-bit frames with the same number can be told apart.</td></tr>
+<tr><td>length (out)</td><td>uint8</td><td>1</td><td>Data length of the frame.</td></tr>
+<tr><td>count (out)</td><td>int32</td><td>1</td><td>Frames read in this sample; 0 when none arrived; negative = error code (-19 at start: no such interface).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>CAN interface (<code>Interface</code>)</td><td><code>can0</code></td><td>SocketCAN interface name.</td></tr>
+<tr><td>Frame format (<code>FrameFormat</code>)</td><td>Classic CAN</td><td>CAN FD: the block also takes FD frames (data output 64 x 1).</td></tr>
+<tr><td>Receive only one identifier (<code>FilterByID</code>)</td><td>off</td><td>Off: every data frame.</td></tr>
+<tr><td>Identifier to receive (<code>FilterID</code>)</td><td>291 (0x123)</td><td>0..2047, or 0..536870911 when extended.</td></tr>
+<tr><td>Identifier to receive is extended (<code>FilterExtended</code>)</td><td>off</td><td>On: only 29-bit frames with this identifier; off: only 11-bit ones.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.01</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros, id 0, length 0, count 0.</p>
+
+<h2>Use</h2>
+<ul>
+<li>One block per identifier: each block has its own socket and its filter runs in the kernel, so every block sees
+every frame that passes its filter. Without a filter the block outputs only the newest frame of any identifier.</li>
+<li>Watchdog: count is 0 in every sample without a frame; count such samples in the model to detect a silent
+node.</li>
+<li>Bit rate, loopback and test interfaces: see <a href="can_transmit.html">CAN Transmit</a>.</li>
+</ul>
+
+</body>
+</html>

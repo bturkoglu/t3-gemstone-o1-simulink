@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UDP Send</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>UDP Send</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.UDPSend</code></p>
+<p>Sends the input as one UDP datagram per sample from the T3 Gemstone O1. The bytes go out as they are in memory:
+little endian, no header. UDP Receive blocks that read with byte order "LittleEndian" read the same layout. The block
+never blocks the model. The sample time is inherited from the input.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (in)</td><td>real numeric or boolean</td><td>fixed-size vector</td><td>Datagram contents. Size in bytes: elements x 8 for double and 64-bit integers, x 4 for single and 32-bit integers, x 2 for 16-bit integers, x 1 for 8-bit integers and boolean.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = sent; negative = error code; -11 = socket buffer full, datagram dropped.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Destination IPv4 address (<code>RemoteAddress</code>)</td><td><code>192.168.7.1</code></td><td>The host computer on the USB network.</td></tr>
+<tr><td>Destination UDP port (<code>RemotePort</code>)</td><td>25000</td><td>1..65535.</td></tr>
+<tr><td>Local UDP port (<code>LocalPort</code>)</td><td>0</td><td>0 = any free port.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Does nothing; status 0.</p>
+
+<h2>Use</h2>
+<p>With UDP Receive, for runs with the plant model on the host computer and the controller on the O1: the O1 sends
+its outputs to the host, the host sends the plant's measurements back.</p>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>T3 Gemstone O1 Target for Simulink</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>T3 Gemstone O1 Target for Simulink</h1>
+<p>Simulink&reg; models run in real time on the T3 Gemstone O1 (TI AM67A, four Arm Cortex-A53 cores, two C7x/MMA
+deep-learning accelerators, Ubuntu 22.04). The model is built on the board over SSH with the board's own CMake and gcc, runs under the
+board's PREEMPT_RT kernel, and can be monitored and tuned from Simulink in external mode (XCP on TCP/IP).</p>
+
+<h2 id="blocks">Blocks</h2>
+<p>Library <code>o1lib</code> (Library Browser: "T3 Gemstone O1"). In simulation on the computer the board blocks
+output zeros (or their "no data" values) and drive nothing.</p>
+<table>
+<tr><th>Block</th><th>What it does</th></tr>
+<tr><td><a href="imu.html">IMU (ICM-20948)</a></td><td>Acceleration, angular rate and die temperature from the on-board ICM-20948 over SPI.</td></tr>
+<tr><td><a href="digital_output.html">Digital Output</a></td><td>Drives a header GPIO line chosen by name; safe level on stop or crash.</td></tr>
+<tr><td><a href="digital_input.html">Digital Input</a></td><td>Reads a header GPIO line chosen by name.</td></tr>
+<tr><td><a href="pwm.html">PWM</a></td><td>PWM on a header pin; optional arm input; safe duty cycle on stop, crash or disarm.</td></tr>
+<tr><td><a href="tidl.html">TIDL Inference</a></td><td>Runs a TIDL-compiled network on the C7x/MMA accelerator.</td></tr>
+<tr><td><a href="udp_send.html">UDP Send</a></td><td>Sends the input vector as one UDP datagram per sample, without blocking.</td></tr>
+<tr><td><a href="udp_receive.html">UDP Receive</a></td><td>Outputs the newest datagram of a fixed size, the number received and the age of the last one.</td></tr>
+<tr><td><a href="mqtt_publish.html">MQTT Publish</a></td><td>Publishes the input as one MQTT message per sample, without blocking.</td></tr>
+<tr><td><a href="mqtt_subscribe.html">MQTT Subscribe</a></td><td>Outputs the newest message on a topic filter, its length and the number received.</td></tr>
+<tr><td><a href="barometer.html">Barometer (LPS22DF)</a></td><td>Pressure and temperature from the on-board LPS22DF over SPI.</td></tr>
+<tr><td><a href="serial_read.html">Serial Read</a></td><td>Fixed-length frames (optional header) from a UART, without blocking.</td></tr>
+<tr><td><a href="serial_write.html">Serial Write</a></td><td>Writes the input bytes to a UART each sample, without blocking.</td></tr>
+<tr><td><a href="i2c_read.html">I2C Controller Read</a></td><td>Reads from an I2C device through i2c-dev.</td></tr>
+<tr><td><a href="i2c_write.html">I2C Controller Write</a></td><td>Writes to an I2C device through i2c-dev.</td></tr>
+<tr><td><a href="spi_transfer.html">SPI Controller Transfer</a></td><td>Full-duplex spidev transfer.</td></tr>
+<tr><td><a href="can_transmit.html">CAN Transmit</a></td><td>One classic CAN or CAN FD frame per sample through SocketCAN.</td></tr>
+<tr><td><a href="can_receive.html">CAN Receive</a></td><td>The newest CAN frame passing an optional ID filter.</td></tr>
+<tr><td><a href="alsa_audio_capture.html">ALSA Audio Capture</a></td><td>int16 audio frames from an ALSA device, without blocking.</td></tr>
+<tr><td><a href="alsa_audio_playback.html">ALSA Audio Playback</a></td><td>Plays int16 audio frames on an ALSA device, without blocking.</td></tr>
+<tr><td><a href="v4l2_video_capture.html">V4L2 Video Capture</a></td><td>Newest camera frame as an RGB or gray image.</td></tr>
+<tr><td><a href="video_display.html">Video Display</a></td><td>Shows an RGB or gray image on the board's display.</td></tr>
+<tr><td><a href="video_stream_send.html">Video Stream Send</a></td><td>Sends images to a computer over UDP, JPEG or raw.</td></tr>
+<tr><td><a href="video_stream_receive.html">Video Stream Receive (computer)</a></td><td>Receives that stream on the computer; <code>o1_video_viewer</code> shows it.</td></tr>
+<tr><td><a href="task_statistics.html">Task Statistics</a></td><td>Steps, overruns, lateness, step time and load of a rate.</td></tr>
+</table>
+
+<h2 id="pil">PIL and execution-time profiling</h2>
+<p>Processor-in-the-loop runs and task execution times measured on the board: <a href="pil_profiling.html">PIL and
+execution-time profiling</a>. Example models: <a href="examples.html">Examples</a>.</p>
+
+<h2 id="functions">Functions</h2>
+<table>
+<tr><th>Function</th><th>Purpose</th></tr>
+<tr><td><code>o1_register</code>, <code>o1_register(true)</code></td><td>Register the board, toolchain, external-mode and PIL connections for this session, or persistently for this user.</td></tr>
+<tr><td><code>o1_unregister</code></td><td>Remove them again.</td></tr>
+<tr><td><code>o1_connect(ip, user, keyfile)</code></td><td>Open the SSH link used for building and running (defaults: 192.168.7.2, <code>gemstone</code>, <code>~/.ssh/id_ed25519</code>). Close it with <code>target.connection.close</code>.</td></tr>
+<tr><td><code>o1_prepare_model(mdl, opts)</code></td><td>Set a model up for the board: <code>opts.extmode</code> for external mode, <code>opts.pil</code> for PIL, <code>opts.profile</code> for execution-time profiling, <code>opts.multitasking</code> for one thread per rate, <code>opts.board = false</code> for a host test build.</td></tr>
+<tr><td><code>o1_names</code></td><td>Names of the board, toolchain and connection objects.</td></tr>
+<tr><td><a href="o1board.html"><code>o1board</code></a></td><td>Connection to the board over SSH: commands, files, terminal, start, list and stop programs, <a href="run_on_boot.html">run on boot</a>, reboot.</td></tr>
+<tr><td><a href="matlab_coder.html"><code>o1_codegen(fn, args, ...)</code></a></td><td>Build a MATLAB function into a program on the board, called once or every <code>Period</code> seconds.</td></tr>
+<tr><td><a href="video_stream_receive.html"><code>o1_video_viewer(port)</code></a></td><td>Show the images a Video Stream Send block sends to this computer.</td></tr>
+<tr><td><a href="check_board.html"><code>o1_check_board</code></a></td><td>Check that the board is ready: PASS or FAIL and the fix for each item. Changes nothing.</td></tr>
+</table>
+
+<h2 id="board">Board preparation</h2>
+<p>From a fresh image to a first model: <a href="setup.html">Hardware Setup</a>. Check the board with <a href="check_board.html"><code>o1_check_board</code></a>.</p>
+<ol>
+<li>On the board: <code>sudo apt install build-essential cmake libgpiod-dev libasound2-dev</code>.</li>
+<li>Key-based SSH login for the user that builds and runs the model.</li>
+<li>Passwordless <code>sudo</code> for that user: the start command gives the program real-time priority with
+<code>sudo -n setcap</code>, and models with the TIDL block restart through <code>sudo -n</code>.</li>
+<li>The user in group <code>gpio</code>.</li>
+<li>For PWM: the pin's overlay in <code>/boot/uEnv.txt</code> and the udev rule <code>board/61-o1-pwm.rules</code>
+of this package in <code>/etc/udev/rules.d</code>.</li>
+</ol>
+
+<h2 id="run">Run a model</h2>
+<pre>o1_register
+o1_connect
+n = o1_names;
+coder.make.configureToolchainForRemoteBuild(n.toolchain, '/home/gemstone/o1-simulink-build');
+o1_prepare_model(mdl, struct('extmode', true));    % mdl: fixed-step model, numeric step size
+set_param(mdl, 'SimulationMode', 'external');
+set_param(mdl, 'SimulationCommand', 'start')       % builds on the board, starts the program, connects
+set_param(mdl, 'SimulationCommand', 'stop')        % ends the program on the board</pre>
+<p>The program writes its summary (steps, overruns, wake-up lateness, step time) to <code>&lt;executable&gt;.log</code>
+next to it on the board. Without external mode, <code>slbuild(mdl)</code> builds the program on the board; with a
+finite stop time it ends after StopTime / step steps.</p>
+
+<h2 id="timing">Timing</h2>
+<p>The base rate runs on absolute <code>CLOCK_MONOTONIC</code> wake-ups in a <code>SCHED_FIFO</code> thread at
+priority 80 with locked memory. With "treat each discrete rate as a separate task" each slower rate gets its own
+thread at a lower priority; a rate still busy when it is due again counts an overrun and skips that release. Sample
+time offsets are not supported.</p>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deploy MATLAB Functions (MATLAB Coder)</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Deploy MATLAB Functions (MATLAB Coder)</h1>
+<p class="lib">Function <code>o1_codegen</code> &middot; main <code>src/o1_rt_main.c</code> &middot; program control <code>o1board</code></p>
+<p><code>o1_codegen</code> turns a MATLAB function into a program that runs on the T3 Gemstone O1, without Simulink.
+MATLAB Coder generates C code on the computer. The code is copied to the board over SSH and built there with
+<code>make</code> and gcc. The function can use the System objects of this package (<code>o1.IMU</code>,
+<code>o1.PWM</code>, <code>o1.UDPSend</code>, ...), which call the same C drivers as the blocks.</p>
+
+<h2>Example</h2>
+<p>A function that reads the IMU and sends each sample to the computer:</p>
+<pre>function imu_to_udp(host) %#codegen
+persistent imu tx
+if isempty(imu)
+    imu = o1.IMU();
+    tx = o1.UDPSend('RemoteAddress', host, 'RemotePort', 25000);
+end
+[acc, rate] = imu();
+tx([acc; rate]);
+end</pre>
+<p>Build it for a call every 1 ms, start it, stop it:</p>
+<pre>o = o1board;
+o1_codegen('imu_to_udp', {coder.Constant(o.hostAddress)}, 'Period', 0.001, 'Board', o);
+runModel(o, 'imu_to_udp')
+stopModel(o, 'imu_to_udp')</pre>
+
+<h2>Writing the function</h2>
+<ul>
+<li>No outputs: nothing on the board takes them. To deploy a function that has outputs, write one without outputs
+that calls it.</li>
+<li>Inputs only as <code>coder.Constant</code> values in the second argument. Their values are fixed when the code is
+generated, since nothing passes inputs to a program started on the board.</li>
+<li>Keep System objects in persistent variables and create them on the first call, as in the example. They are set
+up once and keep their state from call to call. When the program ends, the generated terminate function releases
+them: a PWM channel goes to its safe duty cycle and is unexported, a GPIO line is released.</li>
+<li>A System object in a local variable is set up and released within each call. That suits a function that runs
+once.</li>
+<li><code>fprintf</code> writes to the program's output. <code>pause</code> works in the generated code.</li>
+</ul>
+
+<h2>The program</h2>
+<table>
+<tr><th>Call</th><th>Program</th></tr>
+<tr><td><code>o1_codegen(fn)</code></td><td>Calls <code>fn</code> once and ends, as MathWorks' deploy for Raspberry Pi does. The function's own loop and <code>pause</code> calls set the timing.</td></tr>
+<tr><td><code>o1_codegen(fn, args, 'Period', T)</code></td><td>Calls <code>fn</code> every <code>T</code> seconds until stopped. <code>'Steps', N</code> ends it after N calls.</td></tr>
+</table>
+<p>In both forms the function runs as the step of the real-time main that Simulink models use,
+<code>o1_rt_main.c</code>, unchanged:</p>
+<ul>
+<li>wake-ups at absolute times of <code>CLOCK_MONOTONIC</code>, so the period does not drift; overruns are counted;</li>
+<li><code>SCHED_FIFO</code> priority 80 and locked memory when the program has the rights. <code>runModel</code> gives
+them with <code>setcap</code> through <code>sudo -n</code>; without them the program runs with normal priority and says
+so;</li>
+<li>the safe-stop guardian when the function uses PWM or Digital Output. It starts before anything else and sets
+those outputs to their safe values when the program ends in any way, <code>kill -9</code> included;</li>
+<li>a restart through <code>sudo -n</code> for functions that use TIDL, which needs root;</li>
+<li><code>o1.TaskStatistics</code> reads the main's counters (steps, overruns, lateness, step time, load);</li>
+<li>a summary at exit: steps, overruns, largest wake-up lateness and step time, run time.</li>
+</ul>
+<p>A program that calls the function once is a single step. Its summary's step time is the run time of the call,
+which counts as an overrun when it is longer than 1 ms. The function does not see a stop request: SIGTERM ends the
+program when the call returns. <code>stopModel</code> therefore ends a function that loops for longer than its
+timeout with SIGKILL, and the guardian still sets the outputs. Use <code>Period</code> for programs that run until
+stopped.</p>
+
+<h2>Running the program</h2>
+<p>The program is <code>&lt;BuildFolder&gt;/mlcoder/&lt;fn&gt;/&lt;fn&gt;</code> on the board (BuildFolder of the
+<code>o1board</code> object, default <code>/home/gemstone/o1-simulink-build</code>). <code>o1board</code> handles it by
+the function's name, as it handles models:</p>
+<table>
+<tr><th>Call</th><th>Description</th></tr>
+<tr><td><code>runModel(o, fn)</code></td><td>Start the newest build in the background, with real-time rights. Output goes to <code>&lt;program&gt;.log</code>.</td></tr>
+<tr><td><code>stopModel(o, fn)</code></td><td>SIGTERM: the main finishes the current step, runs the terminate function and prints its summary. SIGKILL after the timeout.</td></tr>
+<tr><td><code>getLog(o, fn)</code>, <code>listModels(o)</code></td><td>The program's output; the running programs with their priority.</td></tr>
+<tr><td><code>addRunOnBoot(o, fn)</code></td><td>Start the program at every boot.</td></tr>
+<tr><td><code>out = system(o, exe)</code></td><td>Run a function that ends in the foreground and return what it printed (as the SSH user, normal priority).</td></tr>
+</table>
+
+<h2>Options</h2>
+<table>
+<tr><th>Name</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>Period</code></td><td><code>[]</code> (call once)</td><td>Seconds between calls, at least 1e-6.</td></tr>
+<tr><td><code>Steps</code></td><td><code>Inf</code></td><td>With <code>Period</code>: end after this many calls.</td></tr>
+<tr><td><code>Build</code></td><td><code>'board'</code></td><td><code>'board'</code>: build on the board, return the program's path there. <code>'host'</code>: build for this computer with its <code>make</code> and C compiler, for tests; the drivers are stubs off Linux. <code>'none'</code>: only write the source folder with its Makefile.</td></tr>
+<tr><td><code>Board</code></td><td><code>o1board()</code></td><td>The SSH link to build with.</td></tr>
+<tr><td><code>Config</code></td><td><code>coder.config('exe', 'ecoder', false)</code></td><td>Your own MATLAB Coder settings (C only). The object is copied, not changed.</td></tr>
+<tr><td><code>Folder</code></td><td><code>codegen/o1/&lt;fn&gt;</code></td><td>Local work folder: <code>gen/</code> holds MATLAB Coder's output, <code>src/</code> the folder that goes to the board.</td></tr>
+</table>
+
+<h2>How it is built</h2>
+<ol>
+<li><code>codegen</code> generates code only, with no example main, for the hardware
+<code>coder.hardware('T3 Gemstone O1')</code>: device AM67A Cortex-A53, 64-bit long and pointer. If the board is not
+registered, <code>o1_codegen</code> registers it for the session. The drivers then add the libraries they need on the
+board (libgpiod, ALSA, TIDL-RT).</li>
+<li><code>packNGo</code> collects every file the code needs (generated code, the drivers from
+<code>toolbox/src</code>, headers) into <code>src/</code>. <code>o1_codegen</code> adds <code>o1_rt_main.c</code>,
+<code>o1_coder_main.c</code> and a <code>Makefile</code>. <code>o1_coder_main.c</code> sets the period and the number of
+steps and includes <code>o1_rt_main.c</code> with the function mapped to the main's step.</li>
+<li>The folder replaces any older copy on the board (<code>scp</code>) and is built there with
+<code>make -j4</code>. The board needs gcc and make (<code>sudo apt install build-essential</code>), and the
+<code>-dev</code> packages of the drivers' libraries, as for Simulink. CMake is not used.</li>
+</ol>
+
+<h2>MATLAB Coder and the O1 in R2026b</h2>
+<ul>
+<li><code>coder.hardware</code> lists the registered O1 next to <code>MATLAB Host Computer</code>, and
+<code>cfg.Hardware = coder.hardware('T3 Gemstone O1')</code> sets the device. <code>o1_codegen</code> uses this.</li>
+<li>MATLAB Coder also accepts the on-board toolchain (<code>cfg.Toolchain = o1_names().toolchain</code>). Then
+<code>codegen</code> builds through MATLAB's remote build, which needs the SSH link of <code>o1_connect</code> even to
+generate code. <code>o1_codegen</code> does not use this route, so code can be generated without the board and the
+board needs only make and gcc. The route has not been tested.</li>
+<li><code>targetHardware</code> and its <code>deploy</code> serve only hardware of MathWorks' support packages. With the
+O1 they stop with "There are no hardware support packages or products installed that support MATLAB
+Code-generation".</li>
+<li>The object from <code>coder.hardware('T3 Gemstone O1')</code> has only a <code>Name</code>, no build folder or
+address. The address comes from the <code>o1board</code> object.</li>
+</ul>
+
+</body>
+</html>

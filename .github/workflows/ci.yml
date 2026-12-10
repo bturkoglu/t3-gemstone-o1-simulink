@@ -1,0 +1,52 @@
+# Checks run on every push and pull request. Code generation and board tests need Embedded Coder and the board;
+# they run locally (buildtool test; O1_BOARD=1 for the board tests), not here.
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  drivers:
+    name: C drivers on Ubuntu 22.04 arm64 (the board's distribution and architecture)
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - name: Packages the drivers use
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgpiod-dev libasound2-dev
+      - name: Compile every driver with warnings as errors
+        run: |
+          set -e
+          for f in toolbox/src/*.c; do
+            case "$(basename "$f")" in o1_rt_main.c|o1_tidl.c) continue ;; esac   # need generated code / TI SDK
+            gcc -std=gnu11 -O2 -Wall -Wextra -Werror -c "$f" -I toolbox/src -o "/tmp/$(basename "$f" .c).o"
+            echo "compiled $f"
+          done
+      - name: Driver tests that run without the board
+        run: bash tests/c/run_all.sh
+      - name: CAN driver on a virtual CAN interface (skipped when the runner's kernel has no vcan module)
+        run: |
+          gcc -std=gnu11 -O2 -Wall -Wextra -I toolbox/src tests/c/can_check.c toolbox/src/o1_can.c -o /tmp/can_check
+          if sudo modprobe vcan 2>/dev/null \
+             || { sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)" && sudo modprobe vcan; }; then
+            set +e; sudo /tmp/can_check; rc=$?; set -e      # creates and deletes its own interface
+            [ "$rc" = 0 ] || [ "$rc" = 77 ]
+          else
+            echo "no vcan module on this runner; CAN test skipped"
+          fi
+
+  matlab:
+    name: MATLAB code checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2026b
+          products: Simulink
+      - uses: matlab-actions/run-build@v3
+        with:
+          tasks: check
+      - name: Board-tool quoting and parsing (no board, no code generation)
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath("tests"); test_tools_offline

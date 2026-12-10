@@ -1,0 +1,103 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+    "http://www.w3.org/TR/html4/loose.dtd">
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge,IE=9,chrome=1"><meta name="generator" content="MATLAB 2026b"><title>Getting Started</title><style type="text/css">.rtcContent { padding: 30px; } .S0 { margin: 10px 10px 5px 26px; padding: 0px; line-height: 28.8px; min-height: 0px; white-space: pre; color: rgb(192, 76, 11); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 24px; font-weight: 400; text-align: left;  }
+._richTextNode {white-space: break-spaces;}
+.S1 { margin: 2px 10px 9px 26px; padding: 0px; line-height: 21px; min-height: 0px; white-space: pre; color: rgb(33, 33, 33); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 14px; font-weight: 400; text-align: left;  }
+.S2 { margin: 10px 10px 5px 26px; padding: 0px; line-height: 25px; min-height: 0px; white-space: pre; color: rgb(33, 33, 33); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 20px; font-weight: 700; text-align: left;  }
+.S3 { margin: 10px 0px 20px; padding-left: 0px; font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-size: 14px;  }
+.S4 { margin-left: 56px; line-height: 21px; min-height: 0px; text-align: left; white-space: pre-wrap;  }
+.CodeBlock { background-color: #F5F5F5; margin: 10px 0 10px 0; }
+.S5 { border-left: 0px none rgb(33, 33, 33); border-right: 0px none rgb(33, 33, 33); border-top: 0px none rgb(33, 33, 33); border-bottom: 0px none rgb(33, 33, 33); border-radius: 0px; padding: 0px 45px 0px 21px; line-height: 18.004px; min-height: 0px; white-space: nowrap; color: rgb(33, 33, 33); font-family: Menlo, Monaco, Consolas, "Courier New", monospace, Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 14px; text-indent: 0px;  }</style></head><body><div class = rtcContent><h1  class = 'S0'><span class="_richTextNode">Getting Started</span></h1><div  class = 'S1'><span class="_richTextNode">These blocks and this target run Simulink models in real time on the T3 Gemstone O1 (TI AM67A). The model is built on the board over SSH with the board's own CMake and gcc, runs under the board's PREEMPT_RT kernel, and can be monitored and tuned from Simulink in external mode (XCP on TCP/IP).</span></div><h2  class = 'S2'><span class="_richTextNode">Requirements</span></h2><ul  class = 'S3'><li  class = 'S4'><span class="_richTextNode">MATLAB R2026b with Simulink, Embedded Coder, Simulink Coder and MATLAB Coder.</span></li><li  class = 'S4'><span class="_richTextNode">A T3 Gemstone O1 reachable over SSH with key-based login (USB network: the board is 192.168.7.2).</span></li><li  class = 'S4'><span class="_richTextNode">On the board: </span><span class="_richTextNode" style=' font-family: monospace;'>sudo apt install build-essential cmake libgpiod-dev libasound2-dev</span><span class="_richTextNode">, passwordless </span><span class="_richTextNode" style=' font-family: monospace;'>sudo</span><span class="_richTextNode"> for the SSH user, and the user in group </span><span class="_richTextNode" style=' font-family: monospace;'>gpio</span><span class="_richTextNode">. PWM pins also need their overlay in </span><span class="_richTextNode" style=' font-family: monospace;'>/boot/uEnv.txt</span><span class="_richTextNode"> and the udev rule </span><span class="_richTextNode" style=' font-family: monospace;'>board/61-o1-pwm.rules</span><span class="_richTextNode"> of this package. The help page Hardware Setup lists the commands; </span><span class="_richTextNode" style=' font-family: monospace;'>o1_check_board</span><span class="_richTextNode"> checks them all and prints the fix for each missing item.</span></li></ul><h2  class = 'S2'><span class="_richTextNode">Register the board and connect</span></h2><div  class = 'S1'><span class="_richTextNode" style=' font-family: monospace;'>o1_register</span><span class="_richTextNode"> adds the board, its toolchain and the external-mode connection for this MATLAB session; </span><span class="_richTextNode" style=' font-family: monospace;'>o1_register(true)</span><span class="_richTextNode"> keeps them for this user. </span><span class="_richTextNode" style=' font-family: monospace;'>o1_connect</span><span class="_richTextNode"> opens the SSH link with the key </span><span class="_richTextNode" style=' font-family: monospace;'>~/.ssh/id_ed25519</span><span class="_richTextNode"> as user </span><span class="_richTextNode" style=' font-family: monospace;'>gemstone</span><span class="_richTextNode">; </span><span class="_richTextNode" style=' font-family: monospace;'>o1_connect(ip, user, keyfile)</span><span class="_richTextNode"> takes other values.</span></div><div class="CodeBlock"><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >o1_register</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >o1_connect</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >n = o1_names;</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >coder.make.configureToolchainForRemoteBuild(n.toolchain, </span><span style="color: rgb(167, 9, 245);">'/home/gemstone/o1-simulink-build'</span><span >);</span></span></div></div></div><h2  class = 'S2'><span class="_richTextNode">Run a model in external mode</span></h2><div  class = 'S1'><span class="_richTextNode">A 1 ms model: sine, gain, scope. </span><span class="_richTextNode" style=' font-family: monospace;'>o1_prepare_model</span><span class="_richTextNode"> selects the board, the on-board toolchain, the real-time main program and external mode. The first start builds the model on the board, starts it there and connects; it takes about a minute.</span></div><div class="CodeBlock"><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >mdl = </span><span style="color: rgb(167, 9, 245);">'o1_quickstart'</span><span >;</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >new_system(mdl); open_system(mdl);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >add_block(</span><span style="color: rgb(167, 9, 245);">'simulink/Sources/Sine Wave'</span><span >, [mdl </span><span style="color: rgb(167, 9, 245);">'/sine'</span><span >], </span><span style="color: rgb(167, 9, 245);">'Frequency'</span><span >, </span><span style="color: rgb(167, 9, 245);">'2*pi*5'</span><span >, </span><span style="color: rgb(167, 9, 245);">'SampleTime'</span><span >, </span><span style="color: rgb(167, 9, 245);">'0.001'</span><span >);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >add_block(</span><span style="color: rgb(167, 9, 245);">'simulink/Math Operations/Gain'</span><span >, [mdl </span><span style="color: rgb(167, 9, 245);">'/gain'</span><span >], </span><span style="color: rgb(167, 9, 245);">'Gain'</span><span >, </span><span style="color: rgb(167, 9, 245);">'2'</span><span >);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >add_block(</span><span style="color: rgb(167, 9, 245);">'simulink/Sinks/Scope'</span><span >, [mdl </span><span style="color: rgb(167, 9, 245);">'/scope'</span><span >]);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >add_line(mdl, </span><span style="color: rgb(167, 9, 245);">'sine/1'</span><span >, </span><span style="color: rgb(167, 9, 245);">'gain/1'</span><span >); add_line(mdl, </span><span style="color: rgb(167, 9, 245);">'gain/1'</span><span >, </span><span style="color: rgb(167, 9, 245);">'scope/1'</span><span >);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >set_param(mdl, </span><span style="color: rgb(167, 9, 245);">'SolverType'</span><span >, </span><span style="color: rgb(167, 9, 245);">'Fixed-step'</span><span >, </span><span style="color: rgb(167, 9, 245);">'Solver'</span><span >, </span><span style="color: rgb(167, 9, 245);">'FixedStepDiscrete'</span><span >, </span><span style="color: rgb(167, 9, 245);">'FixedStep'</span><span >, </span><span style="color: rgb(167, 9, 245);">'0.001'</span><span >, </span><span style="color: rgb(14, 0, 255);">...</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >          </span><span style="color: rgb(167, 9, 245);">'StopTime'</span><span >, </span><span style="color: rgb(167, 9, 245);">'inf'</span><span >, </span><span style="color: rgb(167, 9, 245);">'DefaultParameterBehavior'</span><span >, </span><span style="color: rgb(167, 9, 245);">'Tunable'</span><span >);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >o1_prepare_model(mdl, struct(</span><span style="color: rgb(167, 9, 245);">'extmode'</span><span >, true));</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >set_param(mdl, </span><span style="color: rgb(167, 9, 245);">'SimulationMode'</span><span >, </span><span style="color: rgb(167, 9, 245);">'external'</span><span >);</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >set_param(mdl, </span><span style="color: rgb(167, 9, 245);">'SimulationCommand'</span><span >, </span><span style="color: rgb(167, 9, 245);">'start'</span><span >)</span></span></div></div></div><div  class = 'S1'><span class="_richTextNode">Change the gain in the model while it runs; the scope follows. Stopping ends the program on the board. Its summary (steps, overruns, wake-up lateness, step time) is in </span><span class="_richTextNode" style=' font-family: monospace;'>&lt;executable&gt;.log</span><span class="_richTextNode"> next to the program in the remote build folder.</span></div><div class="CodeBlock"><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >set_param(mdl, </span><span style="color: rgb(167, 9, 245);">'SimulationCommand'</span><span >, </span><span style="color: rgb(167, 9, 245);">'stop'</span><span >)</span></span></div></div><div class="inlineWrapper"><div  class = 'S5'><span style="white-space: pre"><span >target.connection.close(n.board);</span></span></div></div></div><h2  class = 'S2'><span class="_richTextNode">Blocks</span></h2><div  class = 'S1'><a href = "matlab:open_system('o1lib')"><span class="_richTextNode">Open the block library</span></a><span class="_richTextNode">. In simulation on the computer the board blocks output zeros and drive nothing; on the board they use the hardware.</span></div><ul  class = 'S3'><li  class = 'S4'><span class="_richTextNode">IMU (ICM-20948): acceleration, angular rate and die temperature over SPI.</span></li><li  class = 'S4'><span class="_richTextNode">Digital Output and Digital Input: header GPIO lines by name, e.g. </span><span class="_richTextNode" style=' font-family: monospace;'>GPIO17</span><span class="_richTextNode">.</span></li><li  class = 'S4'><span class="_richTextNode">PWM: header pins GPIO12, GPIO13, GPIO16, GPIO18, GPIO5, GPIO6, GPIO14; optional arm input; safe duty cycle on stop, crash or disarm.</span></li><li  class = 'S4'><span class="_richTextNode">TIDL Inference: a TIDL-compiled network on one of the two C7x/MMA accelerators.</span></li><li  class = 'S4'><span class="_richTextNode">UDP Send and UDP Receive: raw little-endian datagrams without blocking, for runs with the plant model on the host.</span></li><li  class = 'S4'><span class="_richTextNode">Barometer (LPS22DF), Serial Read and Write, I2C Controller Read and Write, SPI Controller Transfer, CAN Transmit and Receive.</span></li><li  class = 'S4'><span class="_richTextNode">MQTT Publish and MQTT Subscribe: messages to and from an MQTT 3.1.1 broker without blocking.</span></li><li  class = 'S4'><span class="_richTextNode">ALSA Audio Capture and Playback, V4L2 Video Capture, Video Display (HDMI or DSI), Video Stream Send and, on the computer, Video Stream Receive.</span></li><li  class = 'S4'><span class="_richTextNode">Task Statistics: overruns, step time and load of a rate.</span></li></ul><div  class = 'S1'><span class="_richTextNode">Each block has a help page in the Help browser under Supplemental Software.</span></div><h2  class = 'S2'><span class="_richTextNode">Examples</span></h2><div  class = 'S1'><span class="_richTextNode">Each example has a live script that explains and runs it; the first four are saved models, and the hardware-in-the-loop models are generated by </span><span class="_richTextNode" style=' font-family: monospace;'>hil_quad_make</span><span class="_richTextNode">: </span><span class="_richTextNode" style=' font-family: monospace;'>o1_ex_blink</span><span class="_richTextNode"> (GPIO), </span><span class="_richTextNode" style=' font-family: monospace;'>o1_ex_imu</span><span class="_richTextNode"> (IMU at 1 kHz), </span><span class="_richTextNode" style=' font-family: monospace;'>o1_ex_esc</span><span class="_richTextNode"> (one ESC on a PWM pin), </span><span class="_richTextNode" style=' font-family: monospace;'>o1_ex_udp</span><span class="_richTextNode"> (IMU to MATLAB over UDP) and </span><span class="_richTextNode" style=' font-family: monospace;'>hil_quad_example</span><span class="_richTextNode"> (hardware-in-the-loop and motor-in-the-loop). Open, for example, </span><a href = "matlab:edit('o1_ex_imu_example')"><span class="_richTextNode">o1_ex_imu_example</span></a><span class="_richTextNode">.</span></div><h2  class = 'S2'><span class="_richTextNode">More</span></h2><ul  class = 'S3'><li  class = 'S4'><span class="_richTextNode" style=' font-family: monospace;'>o1board</span><span class="_richTextNode"> runs commands, copies files, and starts, lists and stops programs on the board; </span><span class="_richTextNode" style=' font-family: monospace;'>addRunOnBoot</span><span class="_richTextNode"> starts a model at boot.</span></li><li  class = 'S4'><span class="_richTextNode">Without external mode, </span><span class="_richTextNode" style=' font-family: monospace;'>o1_prepare_model(mdl)</span><span class="_richTextNode"> and </span><span class="_richTextNode" style=' font-family: monospace;'>slbuild(mdl)</span><span class="_richTextNode"> build the program on the board; with a finite stop time it ends after StopTime / step steps.</span></li><li  class = 'S4'><span class="_richTextNode">Multi-rate models whose slower rates take longer than the base step: </span><span class="_richTextNode" style=' font-family: monospace;'>o1_prepare_model(mdl, struct('multitasking', true))</span><span class="_richTextNode"> runs each slower rate in its own real-time thread.</span></li><li  class = 'S4'><span class="_richTextNode" style=' font-family: monospace;'>o1_unregister</span><span class="_richTextNode"> removes the registration again.</span></li></ul>
+<br>
+<!-- 
+##### SOURCE BEGIN #####
+%% Getting Started
+% These blocks and this target run Simulink models in real time on the T3 Gemstone 
+% O1 (TI AM67A). The model is built on the board over SSH with the board's own 
+% CMake and gcc, runs under the board's PREEMPT_RT kernel, and can be monitored 
+% and tuned from Simulink in external mode (XCP on TCP/IP).
+%% Requirements
+%% 
+% * MATLAB R2026b with Simulink, Embedded Coder, Simulink Coder and MATLAB Coder.
+% * A T3 Gemstone O1 reachable over SSH with key-based login (USB network: the 
+% board is 192.168.7.2).
+% * On the board: |sudo apt install build-essential cmake libgpiod-dev libasound2-dev|, 
+% passwordless |sudo| for the SSH user, and the user in group |gpio|. PWM pins 
+% also need their overlay in |/boot/uEnv.txt| and the udev rule |board/61-o1-pwm.rules| 
+% of this package. The help page Hardware Setup lists the commands; |o1_check_board| 
+% checks them all and prints the fix for each missing item.
+%% Register the board and connect
+% |o1_register| adds the board, its toolchain and the external-mode connection 
+% for this MATLAB session; |o1_register(true)| keeps them for this user. |o1_connect| 
+% opens the SSH link with the key |~/.ssh/id_ed25519| as user |gemstone|; |o1_connect(ip, 
+% user, keyfile)| takes other values.
+
+o1_register
+o1_connect
+n = o1_names;
+coder.make.configureToolchainForRemoteBuild(n.toolchain, '/home/gemstone/o1-simulink-build');
+%% Run a model in external mode
+% A 1 ms model: sine, gain, scope. |o1_prepare_model| selects the board, the 
+% on-board toolchain, the real-time main program and external mode. The first 
+% start builds the model on the board, starts it there and connects; it takes 
+% about a minute.
+
+mdl = 'o1_quickstart';
+new_system(mdl); open_system(mdl);
+add_block('simulink/Sources/Sine Wave', [mdl '/sine'], 'Frequency', '2*pi*5', 'SampleTime', '0.001');
+add_block('simulink/Math Operations/Gain', [mdl '/gain'], 'Gain', '2');
+add_block('simulink/Sinks/Scope', [mdl '/scope']);
+add_line(mdl, 'sine/1', 'gain/1'); add_line(mdl, 'gain/1', 'scope/1');
+set_param(mdl, 'SolverType', 'Fixed-step', 'Solver', 'FixedStepDiscrete', 'FixedStep', '0.001', ...
+          'StopTime', 'inf', 'DefaultParameterBehavior', 'Tunable');
+o1_prepare_model(mdl, struct('extmode', true));
+set_param(mdl, 'SimulationMode', 'external');
+set_param(mdl, 'SimulationCommand', 'start')
+%% 
+% Change the gain in the model while it runs; the scope follows. Stopping ends 
+% the program on the board. Its summary (steps, overruns, wake-up lateness, step 
+% time) is in |<executable>.log| next to the program in the remote build folder.
+
+set_param(mdl, 'SimulationCommand', 'stop')
+target.connection.close(n.board);
+%% Blocks
+% <matlab:open_system('o1lib') Open the block library>. In simulation on the 
+% computer the board blocks output zeros and drive nothing; on the board they 
+% use the hardware.
+%% 
+% * IMU (ICM-20948): acceleration, angular rate and die temperature over SPI.
+% * Digital Output and Digital Input: header GPIO lines by name, e.g. |GPIO17|.
+% * PWM: header pins GPIO12, GPIO13, GPIO16, GPIO18, GPIO5, GPIO6, GPIO14; optional 
+% arm input; safe duty cycle on stop, crash or disarm.
+% * TIDL Inference: a TIDL-compiled network on one of the two C7x/MMA accelerators.
+% * UDP Send and UDP Receive: raw little-endian datagrams without blocking, 
+% for runs with the plant model on the host.
+% * Barometer (LPS22DF), Serial Read and Write, I2C Controller Read and Write, 
+% SPI Controller Transfer, CAN Transmit and Receive.
+% * MQTT Publish and MQTT Subscribe: messages to and from an MQTT 3.1.1 broker 
+% without blocking.
+% * ALSA Audio Capture and Playback, V4L2 Video Capture, Video Display (HDMI 
+% or DSI), Video Stream Send and, on the computer, Video Stream Receive.
+% * Task Statistics: overruns, step time and load of a rate.
+%% 
+% Each block has a help page in the Help browser under Supplemental Software.
+%% Examples
+% Each example has a live script that explains and runs it; the first four are 
+% saved models, and the hardware-in-the-loop models are generated by |hil_quad_make|: 
+% |o1_ex_blink| (GPIO), |o1_ex_imu| (IMU at 1 kHz), |o1_ex_esc| (one ESC on a 
+% PWM pin), |o1_ex_udp| (IMU to MATLAB over UDP) and |hil_quad_example| (hardware-in-the-loop 
+% and motor-in-the-loop). Open, for example, <matlab:edit('o1_ex_imu_example') 
+% o1_ex_imu_example>.
+%% More
+%% 
+% * |o1board| runs commands, copies files, and starts, lists and stops programs 
+% on the board; |addRunOnBoot| starts a model at boot.
+% * Without external mode, |o1_prepare_model(mdl)| and |slbuild(mdl)| build 
+% the program on the board; with a finite stop time it ends after StopTime / step 
+% steps.
+% * Multi-rate models whose slower rates take longer than the base step: |o1_prepare_model(mdl, 
+% struct('multitasking', true))| runs each slower rate in its own real-time thread.
+% * |o1_unregister| removes the registration again.
+##### SOURCE END #####
+-->
+</div></body></html>

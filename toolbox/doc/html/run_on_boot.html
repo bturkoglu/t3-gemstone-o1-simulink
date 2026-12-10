@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run on boot</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Run on boot</h1>
+<p class="lib">Object functions of <a href="o1board.html"><code>o1board</code></a></p>
+<p>Start a model every time the board boots, without a computer attached. Each model gets a systemd unit,
+<code>o1-model-&lt;model&gt;.service</code>, in <code>/etc/systemd/system</code>.</p>
+
+<h2>Syntax</h2>
+<pre>addRunOnBoot(o, model)
+addRunOnBoot(o, model, 'Restart', 'no', 'StartNow', false, 'Executable', path)
+removeRunOnBoot(o, model)
+t = getRunOnBoot(o)</pre>
+<table>
+<tr><th>Argument</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>model</code></td><td></td><td>Model name. The newest executable of that name in
+<code>o.buildFolder</code> is used.</td></tr>
+<tr><td><code>Restart</code></td><td><code>'no'</code></td><td><code>'no'</code>: a program that ends or crashes
+stays stopped, with its outputs at their safe values. <code>'on-failure'</code>: started again 2 s after a crash or an
+exit with an error, at most 5 times in 60 s. <code>'always'</code>: also after a normal end.</td></tr>
+<tr><td><code>StartNow</code></td><td>false</td><td>Also start it now.</td></tr>
+<tr><td><code>Executable</code></td><td></td><td>An absolute path on the board instead of the newest build.</td></tr>
+</table>
+<p><code>getRunOnBoot</code> returns a table with <code>model</code>, <code>unit</code>, <code>enabled</code>,
+<code>active</code>, <code>user</code>, <code>restart</code> and <code>executable</code>; without an output it prints
+it. <code>removeRunOnBoot</code> disables the unit, stops the program if the unit runs it, and deletes the unit
+file.</p>
+
+<h2>Requirements</h2>
+<ul>
+<li>Passwordless sudo for the SSH user (<code>sudo -n</code>), as the start from Simulink already uses. Without it the
+functions stop with error <code>o1board:sudo</code> and print the line to add with
+<code>sudo visudo -f /etc/sudoers.d/o1-simulink</code>:
+<pre>gemstone ALL=(ALL) NOPASSWD: ALL</pre></li>
+<li>A build without external mode. A program built with external mode waits for Simulink when it starts, so
+<code>addRunOnBoot</code> refuses it (error <code>o1board:extmode</code>):
+<pre>set_param(mdl, 'ExtMode', 'off');
+o1_prepare_model(mdl);       % without external mode
+slbuild(mdl)                 % builds on the board
+addRunOnBoot(o, mdl)</pre></li>
+<li>An executable path of letters, digits and <code>/ . _ + -</code> (it is written into the unit).</li>
+</ul>
+<p>With StopTime <code>inf</code> the program runs until it is stopped; with a finite stop time it ends after
+StopTime / step steps.</p>
+
+<h2>The unit</h2>
+<p>For model <code>o1_blink</code> built in <code>/home/gemstone/o1-simulink-build/tp1</code>:</p>
+<pre># o1-simulink: starts the Simulink model o1_blink at boot. Written by o1board.addRunOnBoot;
+# remove it with removeRunOnBoot(o, 'o1_blink').
+[Unit]
+Description=o1-simulink model o1_blink
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=gemstone
+WorkingDirectory=/home/gemstone/o1-simulink-build/tp1
+# The rights a start from Simulink gives with setcap: SCHED_FIFO priority and locked memory.
+AmbientCapabilities=CAP_SYS_NICE CAP_IPC_LOCK
+# Output to &lt;executable&gt;.log, as for a start from Simulink; its last lines go to the journal at the end.
+ExecStart=/bin/sh -c 'exec "$$0" &gt; "$$0.log" 2&gt;&amp;1 &lt; /dev/null' /home/gemstone/o1-simulink-build/tp1/o1_blink
+ExecStopPost=-/usr/bin/tail -n 20 /home/gemstone/o1-simulink-build/tp1/o1_blink.log
+# Stop: SIGTERM to the program only, SIGKILL to it after 5 s. Its safe-stop guardian is not signaled;
+# it sets the outputs to their safe values when the program has ended, then exits by itself.
+KillMode=process
+TimeoutStopSec=5
+# A program that ends or crashes stays stopped, with its outputs at their safe values.
+Restart=no
+
+[Install]
+WantedBy=multi-user.target</pre>
+<table>
+<tr><th>Setting</th><th>Why</th></tr>
+<tr><td><code>User</code>, <code>AmbientCapabilities</code></td><td>The program runs as the SSH user with the two
+capabilities a start from Simulink gives it with <code>setcap</code>: <code>CAP_SYS_NICE</code> for
+<code>SCHED_FIFO</code> priority 80 and <code>CAP_IPC_LOCK</code> for locked memory. systemd grants them at every
+start, so a rebuilt executable keeps them. A model with the TIDL block needs root on the O1 and runs as root, as it
+does when Simulink starts it (<code>User=root</code>; an <code>ExecStartPre</code> line keeps the log owned by the SSH
+user so that a later start from Simulink can overwrite it).</td></tr>
+<tr><td><code>After=network-online.target</code></td><td>Models with UDP blocks need their network address. If no
+network comes up at boot, systemd may wait for its network-online timeout before it starts the model.</td></tr>
+<tr><td><code>ExecStart</code>, <code>ExecStopPost</code></td><td>The program writes to
+<code>&lt;executable&gt;.log</code>, as for every other start, so <code>getLog</code> works the same. When it ends,
+the last 20 lines of the log (its summary) are copied to the journal:
+<code>journalctl -u o1-model-o1_blink</code>. The journal also has systemd's start, stop and exit-status lines. The
+log is overwritten at each start; earlier summaries stay in the journal.</td></tr>
+<tr><td><code>KillMode=process</code>, <code>TimeoutStopSec=5</code></td><td><code>systemctl stop</code> and shutdown
+send <code>SIGTERM</code> to the program only, and <code>SIGKILL</code> to it only, after 5 s. The safe-stop guardian
+is a child of the program and must outlive it to set the safe outputs; with systemd's default, both would be killed
+together.</td></tr>
+<tr><td><code>Restart</code></td><td>Written out in every unit. <code>no</code> by default: a controller that crashed
+is not restarted without a person looking at it. <code>on-failure</code> and <code>always</code> add
+<code>RestartSec=2</code> and a limit of 5 starts in 60 s.</td></tr>
+</table>
+
+<h2>Examples</h2>
+<pre>o = o1board;
+addRunOnBoot(o, 'o1_blink', 'StartNow', true)
+getRunOnBoot(o)
+listModels(o)                    % the service column shows o1-model-o1_blink.service
+stopModel(o, 'o1_blink')         % systemctl stop; the unit stays enabled for the next boot
+system(o, 'journalctl -u o1-model-o1_blink -n 20 --no-pager', 'sudo')
+removeRunOnBoot(o, 'o1_blink')</pre>
+<p>On the board: <code>systemctl status o1-model-o1_blink</code>, <code>sudo systemctl stop
+o1-model-o1_blink</code>.</p>
+
+</body>
+</html>

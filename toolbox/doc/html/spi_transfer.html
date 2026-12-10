@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPI Controller Transfer</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>SPI Controller Transfer</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.SPITransfer</code></p>
+<p>Full-duplex SPI transfer as bus controller, once per sample, through Linux spidev: the block sends the input bytes
+and outputs the bytes received at the same time. Chip select stays active for the whole vector. The sample time is
+inherited from the input.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>tx (in)</td><td>uint8</td><td>vector, at most 4096</td><td>Bytes to send.</td></tr>
+<tr><td>rx (out)</td><td>uint8</td><td>as tx</td><td>Bytes received. Holds the last good value when a transfer fails; zeros at the start.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = done; negative = error code.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>SPI device (<code>Device</code>)</td><td><code>/dev/spidev0.0</code></td><td>spidev node; <code>/dev/spidev0.0</code> and <code>/dev/spidev0.2</code> are on the header.</td></tr>
+<tr><td>SPI mode (<code>Mode</code>)</td><td>0</td><td>0..3 (clock polarity x 2 + clock phase). Blocks on the same device must use the same mode.</td></tr>
+<tr><td>SPI clock (<code>Speed</code>)</td><td>1e6</td><td>Hz, at most 50 MHz; the controller may round it down.</td></tr>
+<tr><td>Bits per word (<code>BitsPerWord</code>)</td><td>8</td><td>8, 16 or 32. With 16 or 32 the input length must be a multiple of 2 or 4; each word sits in the vector in the board's byte order (little endian) and goes out most significant bit first.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros and status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>SPI-MCU0 on the header: MOSI GPIO10 (pin 19), MISO GPIO9 (pin 21), SCLK GPIO11 (pin 23);
+<code>/dev/spidev0.0</code> = CS0 on GPIO8 (pin 24), <code>/dev/spidev0.2</code> = CS2 on GPIO7 (pin 26).
+T3's example <code>/boot/uEnv.txt</code> enables <code>k3-am67a-t3-gem-o1-spidev0-2cs.dtbo</code>; check that the
+node exists with <code>ls /dev/spidev0.*</code>.</li>
+<li>The same controller has the on-board sensors: the LPS22DF barometer on <code>/dev/spidev0.1</code> and the
+ICM-20948 IMU on <code>/dev/spidev0.3</code> (seen on the board). Their own blocks read them; this block can reach
+them too, for example the LPS22DF's WHO_AM_I with tx = <code>uint8([143 0])</code> in mode 3 gives 180 (0xB4) in
+rx(2).</li>
+<li>Test without a device: a jumper from MOSI (pin 19) to MISO (pin 21) makes rx equal tx.</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barometer (LPS22DF)</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Barometer (LPS22DF)</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.Barometer</code></p>
+<p>Reads pressure and temperature from the STMicroelectronics LPS22DF on the T3 Gemstone O1 over SPI, once per
+sample. The sensor runs on its own at the chosen output data rate; the block reads its newest sample.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>pressure (out)</td><td>double</td><td>1</td><td>Pressure in Pa (sensor range 26..126 kPa).</td></tr>
+<tr><td>temp (out)</td><td>double</td><td>1</td><td>Temperature of the sensor in &deg;C.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = a new sample since the last read; 1 = no new sample (the values repeat the last one); negative = error code, e.g. -19 when no LPS22DF answers (outputs then 0).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>SPI device (<code>Device</code>)</td><td><code>/dev/spidev0.1</code></td><td>spidev node of the LPS22DF.</td></tr>
+<tr><td>SPI clock (<code>SPIFrequency</code>)</td><td>7e6</td><td>Hz, at most 10 MHz (the datasheet recommends at most 8 MHz for output data rates up to 50 Hz).</td></tr>
+<tr><td>Sensor output data rate (<code>OutputDataRate</code>)</td><td>50 Hz</td><td>1, 4, 10, 25, 50, 75, 100 or 200 Hz.</td></tr>
+<tr><td>Samples averaged by the sensor (<code>Averaging</code>)</td><td>16</td><td>4, 8, 16, 32, 64, 128 or 512. More averaging, less noise, lower highest rate: 512 allows at most 25 Hz, 128 at most 75 Hz, 64 at most 100 Hz.</td></tr>
+<tr><td>Pressure low-pass filter (<code>LowPass</code>)</td><td>off</td><td>off, ODR/4 or ODR/9 (bandwidth relative to the output data rate).</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.02</td><td>Seconds.</td></tr>
+</table>
+<p>Pressure is the 24-bit output / 4096 hPa, temperature the 16-bit output / 100 &deg;C (datasheet DS13316). Pressure
+noise at averaging 16 is about 2.3 Pa RMS without the low-pass filter and 1.2 Pa with ODR/9 (datasheet table 20);
+1 Pa is about 8 cm of height near sea level.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros and status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>The LPS22DF answers on <code>/dev/spidev0.1</code> (WHO_AM_I 0xB4, read on the board at 1 and 7 MHz). T3's docs
+name the part and its SPI interface but not the chip select. It shares the SPI controller with the ICM-20948
+(<code>/dev/spidev0.3</code>); the IMU and Barometer blocks can run in the same model.</li>
+<li>At start the block resets the sensor, sets it up, reads every setting back, and waits for the first sample (at
+most two sensor periods plus 20 ms), so it never outputs the sensor's reset value. At stop it puts the sensor into
+power-down.</li>
+<li>Block data update is on, and each read takes temperature first and pressure last in one SPI message (the
+datasheet asks for PRESS_OUT_H to be read last), so pressure and temperature belong to the same sample.</li>
+<li>The defaults read at the sensor's rate (50 Hz). A block faster than the sensor gets repeated samples (status 1);
+a slower one skips samples.</li>
+</ul>
+
+</body>
+</html>

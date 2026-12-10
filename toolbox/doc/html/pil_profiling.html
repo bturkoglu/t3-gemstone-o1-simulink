@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PIL and Execution-Time Profiling</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>PIL and Execution-Time Profiling</h1>
+<p class="lib">Functions <code>o1_prepare_model</code>, <code>o1_register</code>, <code>o1_connect</code> &middot; timer <code>src/o1_timer.c</code></p>
+<p>PIL (processor-in-the-loop) runs the generated code of a model or of a referenced model on the T3 Gemstone O1,
+one step at a time. Simulink sends the inputs over TCP/IP, the board computes the step and sends the outputs back.
+Compare the result with normal simulation to check the code on the real processor and compiler. Execution-time
+profiling measures how long each task of the generated code takes on the board. The time
+source is <code>CLOCK_MONOTONIC</code> of the board, read in nanoseconds.</p>
+
+<h2>Set up</h2>
+<p>Register the board and open the SSH link as for external mode. Then prepare the model for PIL:</p>
+<pre>o1_register
+o1_connect
+n = o1_names;
+coder.make.configureToolchainForRemoteBuild(n.toolchain, '/home/gemstone/o1-simulink-build');
+o1_prepare_model(mdl, struct('pil', true, 'profile', true));
+out = sim(mdl, 'SimulationMode', 'processor-in-the-loop (pil)');</pre>
+<p><code>struct('pil', true)</code> selects the board, the on-board toolchain and the PIL connection, and turns external
+mode off. <code>'profile', true</code> turns on "Measure task execution time". The first PIL run builds the PIL
+application on the board, starts it there over SSH and connects. When the simulation ends, the application ends.</p>
+<p>Model-block PIL: prepare the referenced model the same way and set the Model block to
+<code>Processor-in-the-loop (PIL)</code>. The top model stays in normal simulation on the computer.</p>
+
+<h2>Profiling results</h2>
+<p>With profiling on, the results go to the variable named by <code>CodeExecutionProfileVariable</code> (default
+<code>executionProfile</code>; in <code>out</code> when the model returns its outputs as one object). One section per
+task, for example <code>mdl_step [0.001 0]</code>, with the number of calls and the mean and largest execution time.
+<code>report(executionProfile)</code> opens the code execution profiling report. The timer ticks are nanoseconds
+(<code>TimerTicksPerSecond</code> = 1e9).</p>
+<p>External mode with <code>'profile', true</code> works in host builds of single-tasking models. In board builds
+MathWorks' profiler does not add its probes to the main program, so no profiling data arrive; measure step times on
+the board in PIL, or read the step-time counts of the real-time main (Task Statistics block, program log).</p>
+
+<h2>Connections and ports</h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Description</th></tr>
+<tr><td>PIL connection</td><td><code>T3 Gemstone O1 PIL</code>, TCP port 17730</td><td>Model setting <code>HardwareConnection</code> = <code>TargetConnection-T3 Gemstone O1 PIL</code>. Port in <code>o1_names().pil_port</code>.</td></tr>
+<tr><td>External-mode connection</td><td><code>T3 Gemstone O1 XCP</code>, TCP port 17725</td><td>Unchanged. PIL and external mode use different ports.</td></tr>
+<tr><td>Communication</td><td>rtiostream over TCP/IP</td><td>MathWorks' <code>rtiostream_tcpip.c</code>, taken from the MATLAB installation. Message buffers 50000 bytes each way; 30 s to open the link.</td></tr>
+<tr><td>Start command</td><td><code>sh -c</code> over SSH</td><td>A PIL application (its path holds <code>/pil/</code>) is started with <code>-blocking 1 -port 17730</code>. Any other program gets <code>-port</code> of the selected connection, after <code>sudo -n setcap</code> for real-time priority. Output goes to <code>&lt;executable&gt;.log</code> next to the program.</td></tr>
+<tr><td>Timer</td><td><code>o1_timer_ns()</code></td><td><code>CLOCK_MONOTONIC</code> in nanoseconds, 64-bit, counts up. Source in <code>toolbox/src/o1_timer.c</code>, compiled into the PIL application and into external-mode builds with profiling.</td></tr>
+</table>
+
+<h2>Run on Custom Hardware app</h2>
+<p>The app (Hardware tab, R2026b) works with the O1 as a board of the Target Framework. After <code>o1_register</code>
+and <code>o1_connect</code>, select the board in the model's hardware settings. <b>Monitor &amp; Tune</b> is external
+mode with the one-click start (the same as <code>SimulationCommand</code> <code>start</code>). <b>Build, Deploy &amp;
+Start</b> builds the program on the board and starts it with the board's start command. The app asks the launcher
+whether the program runs. Without the SSH link, MATLAB gives the app a placeholder launcher, and Build, Deploy &amp;
+Start stops with the message that the toolchain needs an active SSH connection: open the link first.</p>
+
+<h2>Notes</h2>
+<ul>
+<li>Times are wall-clock times on one core, including interrupts and preemption by other threads. They are not CPU
+time.</li>
+<li>The PIL application runs as a normal process without real-time priority, one step per request from Simulink.
+Under the real-time main, the Task Statistics block gives the step time of each rate.</li>
+<li><code>'profile', true</code> measures tasks only (<code>CodeProfilingInstrumentation</code> off). Function-level
+profiling ("Measure function execution times") uses the same timer in PIL; it has not been tested with this
+target.</li>
+<li>The timer source is referenced by its absolute path at registration. After moving the toolbox, run
+<code>o1_register</code> again.</li>
+<li>A program whose path holds <code>/pil/</code> gets the PIL arguments. Do not build normal models in a folder named
+<code>pil</code>.</li>
+</ul>
+
+</body>
+</html>

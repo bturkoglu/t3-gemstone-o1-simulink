@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>o1_check_board</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>o1_check_board</h1>
+<p class="lib">MATLAB function <code>o1_check_board</code></p>
+<p>Checks over SSH that a T3 Gemstone O1 is ready for this package and prints PASS or FAIL for each item, with the
+fix for each failure. It reads the board's state and changes nothing; run the printed fixes yourself.</p>
+
+<h2>Syntax</h2>
+<pre>o1_check_board
+o1_check_board(o)
+o1_check_board(ip, user, keyfile)
+r = o1_check_board(___, 'MinFreeMB', 500)</pre>
+<p>Without arguments it checks the default board, <code>gemstone@192.168.7.2</code>. <code>o</code> is an
+<a href="o1board.html"><code>o1board</code></a>; <code>ip, user, keyfile</code> are passed to it.
+<code>r</code> is a struct array, one element per check, with fields <code>id</code>, <code>name</code>,
+<code>pass</code> (logical), <code>detail</code> (what was found), <code>need</code> (what depends on it) and
+<code>fix</code>.</p>
+
+<h2>Checks</h2>
+<table>
+<tr><th>id</th><th>Checked</th><th>Needed for</th><th>Fix printed</th></tr>
+<tr><td><code>ssh</code></td><td>Key-based login works; the address the board sees for this computer</td><td>everything</td><td>(an error from <code>o1board</code> says what to do)</td></tr>
+<tr><td><code>kernel_rt</code></td><td><code>uname -v</code> names PREEMPT_RT</td><td>real-time timing</td><td>use an image with the PREEMPT_RT kernel</td></tr>
+<tr><td><code>tool_gcc</code>, <code>tool_gxx</code>, <code>tool_make</code></td><td>gcc, g++, make</td><td>building on the board</td><td><code>sudo apt install build-essential</code></td></tr>
+<tr><td><code>cmake</code></td><td>cmake 3.15 or newer</td><td>building on the board</td><td><code>sudo apt install cmake</code></td></tr>
+<tr><td><code>libgpiod</code></td><td><code>gpiod.h</code> and <code>libgpiod.so</code></td><td>Digital Input, Digital Output</td><td><code>sudo apt install libgpiod-dev</code></td></tr>
+<tr><td><code>libasound</code></td><td><code>alsa/asoundlib.h</code></td><td>audio blocks</td><td><code>sudo apt install libasound2-dev</code></td></tr>
+<tr><td><code>spidev</code></td><td><code>/dev/spidev*</code> exist and the user may read and write them</td><td>IMU, Barometer and SPI Controller Transfer blocks</td><td>add the user to the node's group, or enable SPI</td></tr>
+<tr><td><code>imu</code></td><td><code>/dev/spidev0.3</code> exists, is usable, and the kernel names it as the ICM-20948</td><td>IMU block</td><td>group, or check the overlays</td></tr>
+<tr><td><code>i2c</code></td><td><code>/dev/i2c-*</code> exist and are usable</td><td>I2C blocks</td><td><code>sudo modprobe i2c-dev</code> and a <code>modules-load.d</code> entry, or the group</td></tr>
+<tr><td><code>can0</code></td><td>network interface <code>can0</code></td><td>CAN blocks</td><td>the CAN overlays found in <code>/boot/overlays</code></td></tr>
+<tr><td><code>pwm_ecap0</code> ... <code>pwm_epwm1</code></td><td>the PWM chip of ECAP0 (GPIO12), ECAP1 (GPIO16), ECAP2 (GPIO18), EPWM0 (GPIO5, GPIO14), EPWM1 (GPIO6, GPIO13), found by device as the PWM block does; whether its overlay is already in <code>/boot/uEnv.txt</code> (then a reboot is pending)</td><td>the PWM block on that pin; ECAP1 and ECAP2 drive the motors of the <code>hil_quad</code> example</td><td>the matching overlay names from <code>/boot/overlays</code> to add to the overlays line of <code>/boot/uEnv.txt</code>, then reboot</td></tr>
+<tr><td><code>udev_pwm</code></td><td><code>/etc/udev/rules.d/61-o1-pwm.rules</code> equals <code>board/61-o1-pwm.rules</code> of this package and the user may write the PWM <code>export</code> files</td><td>PWM block without root</td><td><code>o.putFile</code> of the rule, <code>sudo install</code>, <code>udevadm control --reload</code>, <code>udevadm trigger</code></td></tr>
+<tr><td><code>tidl_rt</code></td><td><code>/usr/include/arm-tidl/rt/inc/itidl_rt.h</code> and a linkable <code>libvx_tidl_rt.so</code> (what <code>src/o1_tidl.c</code> includes and links)</td><td>TIDL block</td><td>the image's Edge AI packages</td></tr>
+<tr><td><code>tidl_c7x</code></td><td>a C7x remote processor in state <code>running</code> and <code>/dev/dma_heap</code></td><td>TIDL block</td><td>where to look (<code>dmesg</code>, <code>/sys/class/remoteproc</code>)</td></tr>
+<tr><td><code>rt_rights</code></td><td>rtprio limit 80 or more and memlock unlimited, or <code>setcap</code> present and <code>sudo -n</code> working (what the start command uses)</td><td><code>SCHED_FIFO</code> and locked memory</td><td><code>sudo apt install libcap2-bin</code>, or a <code>limits.d</code> file</td></tr>
+<tr><td><code>sudo</code></td><td><code>sudo -n true</code></td><td>real-time priority, TIDL, run on boot, reboot</td><td>the <code>sudoers</code> line</td></tr>
+<tr><td><code>groups</code></td><td>the user is in group <code>gpio</code></td><td>Digital Input, Digital Output, PWM</td><td><code>sudo usermod -aG gpio &lt;user&gt;</code></td></tr>
+<tr><td><code>disk</code></td><td>free space where the build folder is (default at least 500 MB) and the folder is writable</td><td>building on the board</td><td>what to look at, or <code>chown</code></td></tr>
+<tr><td><code>clock</code></td><td>board clock within 2 s of this computer's; NTP state and time zone shown</td><td>builds (make compares file times)</td><td>a MATLAB line that sets the board clock from this computer, or <code>timedatectl set-ntp true</code></td></tr>
+</table>
+<p>Not every failure matters for every model: a board without CAN or audio runs all other blocks. The
+<code>need</code> field says what a failed check stops. Install only the packages named; do not run
+<code>apt upgrade</code>, which can replace the image's kernel and TI packages that were tested.</p>
+
+<h2>Output</h2>
+<p>On a prepared board (image v2026.3):</p>
+<pre>O1 board check: gemstone@192.168.7.2 (t3-gem-o1, kernel 6.12.24-ti); nothing on the board was changed
+PASS  SSH login                            gemstone@192.168.7.2; the board sees this computer as 192.168.7.59
+PASS  PREEMPT_RT kernel                    6.12.24-ti #1 SMP PREEMPT_RT Sun Nov  1 15:07:41 UTC 2026
+PASS  gcc                                  gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+PASS  g++                                  g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+PASS  make                                 GNU Make 4.3
+PASS  cmake 3.15 or newer                  cmake 3.22.1
+PASS  libgpiod-dev                         /usr/include/gpiod.h, /usr/lib/aarch64-linux-gnu/libgpiod.so 1.6.3-1build1
+PASS  libasound2-dev                       /usr/include/alsa/asoundlib.h 1.2.6.1-1ubuntu1.4
+PASS  SPI device nodes                     /dev/spidev0.0 /dev/spidev0.1 /dev/spidev0.2 /dev/spidev0.3
+PASS  IMU (ICM-20948) on /dev/spidev0.3    /dev/spidev0.3 spi:icm20948-spidev invensense,icm20948-spidev
+PASS  I2C device nodes                     /dev/i2c-1 /dev/i2c-2 /dev/i2c-3 /dev/i2c-4 /dev/i2c-5 /dev/i2c-6
+PASS  CAN interface can0                   can0, state down
+PASS  PWM unit ECAP0 (GPIO12)              GPIO12: /sys/class/pwm/pwmchip0 (23100000.pwm)
+PASS  PWM unit ECAP1 (GPIO16)              GPIO16: /sys/class/pwm/pwmchip1 (23110000.pwm)
+PASS  PWM unit ECAP2 (GPIO18)              GPIO18: /sys/class/pwm/pwmchip2 (23120000.pwm)
+PASS  PWM unit EPWM0 (GPIO5, GPIO14)       GPIO5,GPIO14: /sys/class/pwm/pwmchip3 (23000000.pwm)
+PASS  PWM unit EPWM1 (GPIO6, GPIO13)       GPIO6,GPIO13: /sys/class/pwm/pwmchip4 (23010000.pwm)
+PASS  udev rule 61-o1-pwm.rules            /etc/udev/rules.d/61-o1-pwm.rules installed; gemstone may export PWM channels of: pwmchip0 pwmchip1 pwmchip2 pwmchip3 pwmchip4 pwmchip5
+PASS  TIDL-RT header and library           /usr/include/arm-tidl/rt/inc/itidl_rt.h, /usr/lib/libvx_tidl_rt.so
+PASS  C7x firmware running                 C7x running: 7e000000.dsp(j722s-c71_0-fw) 7e200000.dsp(j722s-c71_1-fw); /dev/dma_heap: carveout_vision_apps_shared-memories linux,cma system
+PASS  real-time rights                     limits: rtprio 0, memlock 329940992; setcap: /usr/sbin/setcap; sudo -n: works
+PASS  passwordless sudo                    sudo -n works for gemstone
+PASS  group gpio                           gemstone: gemstone tty dialout sudo audio video render i2c gpio spi
+PASS  free space in the build folder       23358 MB free in /home/gemstone/o1-simulink-build
+PASS  board clock                          board clock 2026-12-09 11:21:50Z, +0 s against this computer; NTP synchronized: unknown; time zone UTC
+25 checks: 25 passed, 0 failed.</pre>
+
+<h2>How it works</h2>
+<p>One SSH login runs <code>toolbox/private/o1_check_board.sh</code> in <code>sh</code> on the board, with the
+build folder, the free-space limit and the text of the udev rule set at its top. It reads files under
+<code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/boot</code> and <code>/etc</code> and runs only
+read-only commands (<code>uname</code>, <code>id</code>, <code>stat</code>, <code>df</code>, <code>dpkg-query</code>,
+<code>ldconfig -p</code>, <code>timedatectl show</code>, <code>sudo -n true</code>). It has no option to fix
+anything.</p>
+
+</body>
+</html>

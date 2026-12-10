@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>I2C Controller Write</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>I2C Controller Write</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.I2CWrite</code></p>
+<p>Writes the input vector to an I2C device as bus controller, once per sample, through Linux i2c-dev. The register
+address (if used) and the data go out in one message. The sample time is inherited from the input.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (in)</td><td>numeric</td><td>vector</td><td>Elements to write; the data type sets the element size. At most 1024 bytes.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = written; negative = error code (-6 or -121 when the device does not answer).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>I2C bus number (<code>Bus</code>)</td><td>1</td><td>Device file <code>/dev/i2c-&lt;Bus&gt;</code>. 1 = I2C-MCU0 on the header.</td></tr>
+<tr><td>7-bit device address (<code>Address</code>)</td><td>72 (0x48)</td><td>3..119 (0x03..0x77).</td></tr>
+<tr><td>Write a register address first (<code>UseRegister</code>)</td><td>on</td><td>Off: only the data.</td></tr>
+<tr><td>Register address (<code>Register</code>)</td><td>0</td><td>0..255, or 0..65535 with a 16-bit register address.</td></tr>
+<tr><td>Register address size (<code>RegisterSize</code>)</td><td>8 bit</td><td>8 bit or 16 bit (most significant byte first).</td></tr>
+<tr><td>Byte order of the device (<code>ByteOrder</code>)</td><td>Little endian</td><td>Big endian: the bytes of each element are swapped before sending.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Does nothing; status 0.</p>
+
+<h2>Use</h2>
+<ul>
+<li>The block writes every sample. To write once, for example a configuration register at start, put it in an
+enabled or triggered subsystem.</li>
+<li>Board facts (buses, pins, group <code>i2c</code>): see <a href="i2c_read.html">I2C Controller Read</a>.</li>
+</ul>
+
+</body>
+</html>

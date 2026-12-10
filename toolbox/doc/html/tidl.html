@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TIDL Inference</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>TIDL Inference</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.TIDL</code></p>
+<p>Runs a neural network compiled with TI's edgeai-tidl-tools on one of the two C7x/MMA deep-learning accelerators of
+the T3 Gemstone O1, once per sample, through TI's TIDL-RT C API.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>in (in)</td><td>uint8, int8, uint16, int16 or single</td><td>H x W x C, or N*C*H*W</td><td>Network input; layout set by "Input layout".</td></tr>
+<tr><td>out (out)</td><td>single</td><td>OutputSize x 1</td><td>Network output.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = ran; negative = error, e.g. a wrong artifacts folder or a program that is not root.</td></tr>
+<tr><td>ms (out)</td><td>double</td><td>1</td><td>Time of the call in milliseconds (Arm wall clock, copies included).</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Compiled network folder on the board (<code>ArtifactsFolder</code>)</td><td><code>/opt/model_zoo/ONR-CL-6360-regNetx-200mf/artifacts</code></td><td>Holds <code>subgraph_0_tidl_net.bin</code> and <code>subgraph_0_tidl_io_1.bin</code>.</td></tr>
+<tr><td>Input layout (<code>InputLayout</code>)</td><td>H x W x C image</td><td><code>H x W x C image</code>: an image as MATLAB stores it (rows x columns x channels); the block reorders it to N x C x H x W with N = 1. <code>N x C x H x W (flat)</code>: a vector already in that order (row-major).</td></tr>
+<tr><td>Input shape [N C H W] (<code>InputShape</code>)</td><td>[1 3 224 224]</td><td>Used with the flat layout only.</td></tr>
+<tr><td>Number of output elements (<code>OutputSize</code>)</td><td>1000</td><td>Length of the out port.</td></tr>
+<tr><td>C7x core (<code>Core</code>)</td><td>0</td><td>0 = default, 1 or 2.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.05</td><td>Seconds; longer than the inference time.</td></tr>
+</table>
+<p>Channel order (RGB or BGR), resizing and cropping are not done by the block: do them before it, as the network was
+compiled.</p>
+
+<h2>Network requirements</h2>
+<ul>
+<li>Compiled for the AM67A and run completely on the accelerator (one subgraph), with one input and one output
+tensor.</li>
+<li>The network version (first word of the net file) must be the one the board's C7x firmware expects: 0x20250429 on
+O1 image v2026.3, as in the board's own <code>/opt/model_zoo</code>. Networks from TI's public 11_00_xx packages
+carry a newer version and fail to load on that image. On failure the block's driver prints the version it found.</li>
+</ul>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros, status 0 and ms 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>TIDL needs root on the O1 (<code>/dev/mem</code> and the DMA heaps). A model with this block restarts itself
+through <code>sudo -n</code>, which needs passwordless <code>sudo</code>. <code>sudo</code> keeps the process ID and
+forwards the stop signal, so a stop from Simulink still ends the program.</li>
+<li>The inference takes several milliseconds. In a model with a faster base rate, put the block in a slower rate and
+turn on multitasking (<code>o1_prepare_model(mdl, struct('multitasking', true))</code>), so it runs in its own
+thread and does not delay the base rate.</li>
+<li>Tested on the board with the preinstalled RegNetX-200MF and the first images of
+<code>/opt/edgeai-test-data/images</code>: at 20 Hz in external mode, all 141 uploaded outputs equal those of TI's
+onnxruntime TIDL execution provider on the same artifacts (difference 0), inference 5.32 ms median, 5.71 ms max.
+In a multitasking model next to the IMU at 1 kHz: 0 overruns in either rate, max base step 0.22 ms.</li>
+</ul>
+</body>
+</html>

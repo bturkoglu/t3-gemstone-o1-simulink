@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IMU (ICM-20948)</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>IMU (ICM-20948)</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.IMU</code></p>
+<p>Reads the accelerometer, gyroscope and die temperature of the ICM-20948 on the T3 Gemstone O1 over SPI, once per
+sample. Polled register reads; no FIFO, no magnetometer.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>accel (out)</td><td>double</td><td>3 x 1</td><td>Acceleration in m/s&sup2;, sensor axes.</td></tr>
+<tr><td>gyro (out)</td><td>double</td><td>3 x 1</td><td>Angular rate in rad/s, sensor axes.</td></tr>
+<tr><td>temp (out)</td><td>double</td><td>1</td><td>Die temperature in &deg;C.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = sample read; negative = error code, e.g. -19 when no ICM-20948 answers.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>SPI device (<code>Device</code>)</td><td><code>/dev/spidev0.3</code></td><td>spidev node of the ICM-20948.</td></tr>
+<tr><td>SPI clock (<code>SPIFrequency</code>)</td><td>7e6</td><td>Hz, at most 7 MHz (the datasheet maximum).</td></tr>
+<tr><td>Accelerometer range (<code>AccelRange</code>)</td><td>16 g</td><td>2, 4, 8 or 16 g; 16384, 8192, 4096 or 2048 LSB/g.</td></tr>
+<tr><td>Gyroscope range (<code>GyroRange</code>)</td><td>2000 deg/s</td><td>250, 500, 1000 or 2000 deg/s; 131, 65.5, 32.8 or 16.4 LSB/(deg/s).</td></tr>
+<tr><td>Accelerometer low-pass setting (<code>AccelFilter</code>)</td><td>0</td><td>0..7 select the on-chip low-pass filter (bandwidths in the ICM-20948 datasheet); -1 bypasses it.</td></tr>
+<tr><td>Gyroscope low-pass setting (<code>GyroFilter</code>)</td><td>0</td><td>As above, for the gyroscope.</td></tr>
+<tr><td>Sample rate divider (<code>RateDivider</code>)</td><td>0</td><td>0..255. Sensor output rate 1125/(1 + divider) Hz while the low-pass filters are on.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.001</td><td>Seconds.</td></tr>
+</table>
+<p>Read the block at the sensor's output rate or slower. Temperature is raw/333.87 + 21 &deg;C.</p>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros and status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>The ICM-20948 is on <code>/dev/spidev0.3</code> (SPI mode 3). The LPS22DF barometer shares the bus on
+<code>/dev/spidev0.1</code>; this block does not read it.</li>
+<li>One read of all values took at most 84 &micro;s on the board.</li>
+<li>Tested on the board at rest: 1 kHz in external mode, 5174 of 5174 samples with status 0, |a| = 9.742 m/s&sup2;
+at &plusmn;2 g, 0 overruns. The gyroscope scale was not checked.</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UDP Receive</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>UDP Receive</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.UDPReceive</code></p>
+<p>Receives UDP datagrams on the T3 Gemstone O1 without blocking. Each sample the block reads every datagram waiting
+and outputs the newest one of exactly Length elements of DataType (raw bytes, little endian: what UDP Send blocks send
+with byte order "LittleEndian"). Datagrams of another size are ignored. When none has arrived, the data output holds
+its last value (zeros at the start).</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>data (out)</td><td>DataType</td><td>Length x 1</td><td>Newest datagram.</td></tr>
+<tr><td>count (out)</td><td>int32</td><td>1</td><td>Datagrams of the right size read in this sample; negative = error code.</td></tr>
+<tr><td>age (out)</td><td>double</td><td>1</td><td>Seconds since the last good datagram; -1 before the first.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>Local UDP port (<code>LocalPort</code>)</td><td>25001</td><td>1..65535.</td></tr>
+<tr><td>Data type of the elements (<code>DataType</code>)</td><td>double</td><td>double, single, int8, uint8, int16, uint16, int32, uint32 or boolean.</td></tr>
+<tr><td>Number of elements per datagram (<code>Length</code>)</td><td>4</td><td>1..8192.</td></tr>
+<tr><td>Sample time (<code>SampleTime</code>)</td><td>0.001</td><td>Seconds.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Outputs zeros, count 0 and age -1.</p>
+
+<h2>Use</h2>
+<ul>
+<li>Watchdog: compare age with a limit and feed the result to the arm input of the PWM block, for example disarm when
+age exceeds 0.1 s or is -1.</li>
+<li>Each block has its own socket with a 64 KiB receive buffer, so blocks in different rates never share one.</li>
+</ul>
+
+</body>
+</html>

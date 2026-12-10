@@ -1,0 +1,8 @@
+# o1-simulink (MIT license): members of group gpio may use the T3 Gemstone O1's PWM channels through sysfs without
+# root, as the o1.PWM block does. Install on the board:
+#   sudo install -m 0644 61-o1-pwm.rules /etc/udev/rules.d/ && sudo udevadm control --reload &&
+#   sudo udevadm trigger --subsystem-match=pwm --action=add
+# export/unexport of every PWM chip, when the chip appears:
+SUBSYSTEM=="pwm", KERNEL=="pwmchip[0-9]*", ACTION=="add", RUN+="/bin/sh -c 'chgrp gpio /sys%p/export /sys%p/unexport && chmod g+w /sys%p/export /sys%p/unexport'"
+# a channel's files, when it is exported (the kernel then sends "change" on the chip with EXPORT=pwmN):
+SUBSYSTEM=="pwm", KERNEL=="pwmchip[0-9]*", ACTION=="change", ENV{EXPORT}=="pwm[0-9]*", RUN+="/bin/sh -c 'cd /sys%p/$env{EXPORT} && chgrp gpio period duty_cycle enable polarity && chmod g+w period duty_cycle enable polarity'"

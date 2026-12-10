@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Digital Output</title>
+<link rel="stylesheet" href="o1doc.css">
+</head>
+<body>
+<h1>Digital Output</h1>
+<p class="lib">Library <code>o1lib</code> &middot; System object <code>o1.DigitalOutput</code></p>
+<p>Drives a GPIO line of the T3 Gemstone O1 40-pin header, chosen by line name. The sample time is inherited from the
+input.</p>
+
+<h2>Ports</h2>
+<table>
+<tr><th>Port</th><th>Type</th><th>Size</th><th>Description</th></tr>
+<tr><td>value (in)</td><td>numeric or boolean</td><td>1</td><td>Nonzero = high, 0 = low.</td></tr>
+<tr><td>status (out)</td><td>int32</td><td>1</td><td>0 = written; negative = error code, e.g. -2 for an unknown line name.</td></tr>
+</table>
+
+<h2>Parameters</h2>
+<table>
+<tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+<tr><td>GPIO line name (<code>Line</code>)</td><td><code>GPIO17</code></td><td>Line name as on the header labels (<code>GPIO17</code>, <code>GPIO27</code>, ...). <code>gpioinfo</code> on the board lists them.</td></tr>
+<tr><td>Value at start (<code>InitialValue</code>)</td><td>0</td><td>Level set when the model starts, 0 or 1.</td></tr>
+<tr><td>Level on stop or crash (<code>SafeValue</code>)</td><td>Low</td><td><code>Low</code> or <code>High</code>: set when the model stops and also when the program crashes or is killed. <code>Keep last</code>: the line keeps its level.</td></tr>
+</table>
+
+<h2>Simulation on the computer</h2>
+<p>Does nothing; status 0.</p>
+
+<h2>On the board</h2>
+<ul>
+<li>Uses libgpiod 1.6; the user that runs the model must be in group <code>gpio</code>. While the model runs,
+<code>gpioinfo</code> shows the line held by <code>o1-simulink</code>.</li>
+<li>Safe stop: a guardian process, started with the program, sets the safe level when the program ends in any
+way.</li>
+</ul>
+</body>
+</html>

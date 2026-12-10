@@ -1,0 +1,61 @@
+name: Bug report
+description: Something does not build, run or behave as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: matlab
+    attributes:
+      label: MATLAB release and update
+      description: Output of `version` in MATLAB.
+      placeholder: 26.2.0.xxxx (R2026b) Update 3
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host OS
+      placeholder: macOS 26.5 on Apple silicon
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Board image
+      description: Image name and version of the T3 Gemstone O1.
+      placeholder: v2026.3 (Ubuntu 22.04)
+    validations:
+      required: true
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel
+      description: Output of `uname -a` on the board.
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Model
+      description: Attach the model or a small one that shows the problem, and list the O1 blocks and their settings.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: MATLAB output and `<executable>.log` from the board's build folder.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: 0.1.0
